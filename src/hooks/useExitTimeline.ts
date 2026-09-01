@@ -12,15 +12,13 @@ export type ExitTiming = {
   expandMs: number;
   /** The acid frame at the seam. */
   flashMs: number;
-  /** Repeat visit within the session: no choreography, just this fade. */
+  /** Reduced motion: no choreography, just this fade. */
   fadeMs: number;
 };
 
 type UseExitTimelineOptions = {
   /** Start the timeline. */
   isReady: boolean;
-  /** Session repeat: skip the choreography, play `fadeMs` instead. */
-  isRepeatVisit: boolean;
   timing: ExitTiming;
   /** Reduced motion also takes the plain fade path. */
   reducedMotion?: boolean;
@@ -40,7 +38,6 @@ type UseExitTimelineOptions = {
  */
 export function useExitTimeline({
   isReady,
-  isRepeatVisit,
   timing,
   reducedMotion = false,
   onComplete,
@@ -86,9 +83,8 @@ export function useExitTimeline({
       timers.current.push(window.setTimeout(next, ms));
     };
 
-    if (isRepeatVisit || reducedMotion) {
-      // No choreography — the piece has already been seen this session, or the
-      // viewer asked for less movement.
+    if (reducedMotion) {
+      // No choreography — the viewer asked for less movement.
       setPhase('fade');
       at(timing.fadeMs, finish);
       return;
@@ -108,7 +104,7 @@ export function useExitTimeline({
 
     // No cleanup here on purpose — the timers are torn down by the unmount
     // effect below, so a re-render can never cancel the timeline mid-flight.
-  }, [isReady, isRepeatVisit, reducedMotion, timing, finish, clearTimers]);
+  }, [isReady, reducedMotion, timing, finish, clearTimers]);
 
   useEffect(() => {
     onPhaseChangeRef.current?.(phase);

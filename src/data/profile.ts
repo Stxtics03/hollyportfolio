@@ -7,9 +7,11 @@ export const PROFILE = {
   handle: '@Stxtics03',
 
   /**
-   * Your photo. Drop a square image at `public/avatar.jpg` and this picks it
-   * up; until then the card falls back to a generated pixel portrait so the
-   * layout is never broken by a missing file.
+   * Your photo — a square 512px crop of `assets/avatar-original.png`, which is
+   * the full-resolution frame kept in the repo so the crop can be redone from
+   * it. Swap `public/avatar.jpg` to change the portrait; if the file ever goes
+   * missing the card falls back to a generated pixel portrait rather than a
+   * broken image.
    */
   avatar: '/avatar.jpg',
   avatarAlt: 'Shrestha Chandra',

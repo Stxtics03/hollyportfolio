@@ -85,6 +85,10 @@ function Cover({ album, index, pitch, size, panelHeight, scroll, tuning }: Cover
         scale,
         opacity,
         filter,
+        // The covers are 96px sources standing in for ~200px objects — the
+        // browser's smoothing would sand the dither off and leave a blurry
+        // photo, which is the one thing they are not.
+        imageRendering: 'pixelated',
         // Covers overlap slightly at the edges of the pitch; a hairline keeps
         // them from merging into one column.
         boxShadow: '0 0 0 1px rgba(255,255,255,0.06)',

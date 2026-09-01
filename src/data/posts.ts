@@ -16,14 +16,4 @@ export type Post = {
 // for real post bodies, this is the shape a CMS or a content-collection loader
 // should produce — keep `slug` stable, it will become the URL.
 // ---------------------------------------------------------------------------
-export const POSTS: Post[] = [
-  {
-    slug: 'placeholder-first-post',
-    title: 'Placeholder — replace me',
-    date: '2026-08-15',
-    summary:
-      'A stand-in entry so the index has something to lay out. Delete it once the first real post lands.',
-    readingMinutes: 4,
-    tags: ['devops', 'notes'],
-  },
-];
+export const POSTS: Post[] = [];

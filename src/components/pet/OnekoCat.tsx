@@ -1,5 +1,4 @@
 import { useEffect, useRef } from 'react';
-import { denHome, denVisible } from './CatDen';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
 
 /**
@@ -98,9 +97,9 @@ const SPRITE = 32;
 /** Inside this, the cat stops chasing the cursor and settles. */
 const REST_DISTANCE = 48;
 /**
- * The same, for the den — much tighter. The cursor gets personal space; a bed
+ * The same, for home — much tighter. The cursor gets personal space; a bed
  * does not. At 48px the cat would stop wherever it first came within half a
- * card's width of home and sit down beside its own house.
+ * card's width of home and sit down beside it.
  */
 const HOME_REST = 4;
 /** Closest the cat comes to a viewport edge. */
@@ -109,10 +108,27 @@ const EDGE_MARGIN = 16;
 const MOBILE_WIDTH = 768;
 /**
  * How long the pointer must sit still before the cat gives up on it and walks
- * home to the den. Long enough that reading a paragraph does not send it away,
- * short enough that leaving the tab open ends with a cat in its box.
+ * home. Long enough that reading a paragraph does not send it away, short
+ * enough that leaving the tab open ends with a cat at rest.
  */
 const HOME_AFTER_MS = 7000;
+/**
+ * Where the cat settles once the pointer has been left alone: the top-left of
+ * the header rail, on the same centre line as the wordmark. Without a fixed
+ * spot the cat simply froze wherever it happened to stop, which read as a bug
+ * rather than as an animal; with one, going still has somewhere to happen.
+ */
+const HOME = { x: 50, y: 33 } as const;
+/**
+ * Below this the page has no left margin to spare — the column fills the
+ * screen and the cat would sit on top of the copy. Matches Tailwind's `lg`.
+ */
+const HOME_MIN_WIDTH = 1024;
+
+/** True when there is room in the margin for the cat to go home to. */
+function hasHome(): boolean {
+  return typeof window !== 'undefined' && window.innerWidth >= HOME_MIN_WIDTH;
+}
 
 export function OnekoCat() {
   const ref = useRef<HTMLDivElement>(null);
@@ -127,17 +143,17 @@ export function OnekoCat() {
     const neko = ref.current;
     if (!neko) return;
 
-    // Starts in the den when there is one, so the first thing you see is a cat
-    // at home rather than a sprite parked in the corner.
-    let home = denVisible() ? denHome() : { x: 32, y: 32 };
-    let nekoX = denVisible() ? home.x : window.innerWidth <= MOBILE_WIDTH ? window.innerWidth - 64 : 32;
-    let nekoY = denVisible() ? home.y : 32;
+    // Starts at home when there is room for one, so the first thing you see is
+    // a cat at rest rather than a sprite parked in the corner.
+    let home = hasHome() ? { ...HOME } : { x: 32, y: 32 };
+    let nekoX = hasHome() ? home.x : window.innerWidth <= MOBILE_WIDTH ? window.innerWidth - 64 : 32;
+    let nekoY = hasHome() ? home.y : 32;
     // Starts under its own feet, so it holds still until the pointer moves.
     let mouseX = nekoX;
     let mouseY = nekoY;
     /** When the pointer last moved — what decides whether the cat goes home. */
     let lastPointerAt = performance.now();
-    /** True while walking back to the den rather than chasing the cursor. */
+    /** True while walking back home rather than chasing the cursor. */
     let headingHome = false;
 
     let frameCount = 0;
@@ -213,11 +229,11 @@ export function OnekoCat() {
     const step = () => {
       frameCount += 1;
 
-      // Chase the pointer while it is being used; head for the den once it has
-      // been abandoned. The den is the target, not a special mode — everything
-      // below (walk sprites, the alert pause, the idle animations) works the
-      // same either way.
-      headingHome = denVisible() && performance.now() - lastPointerAt > HOME_AFTER_MS;
+      // Chase the pointer while it is being used; head home once it has been
+      // abandoned. Home is the target, not a special mode — everything below
+      // (walk sprites, the alert pause, the idle animations) works the same
+      // either way.
+      headingHome = hasHome() && performance.now() - lastPointerAt > HOME_AFTER_MS;
       const targetX = headingHome ? home.x : mouseX;
       const targetY = headingHome ? home.y : mouseY;
 
@@ -266,9 +282,9 @@ export function OnekoCat() {
     };
 
     const onResize = () => {
-      // The den is only drawn from `lg`, so crossing that width changes where
-      // home is — or whether there is one.
-      home = denVisible() ? denHome() : { x: 32, y: 32 };
+      // There is only room for a home from `lg`, so crossing that width
+      // changes where home is — or whether there is one.
+      home = hasHome() ? { ...HOME } : { x: 32, y: 32 };
       // Keep it on screen when the window shrinks under it.
       nekoX = Math.min(Math.max(EDGE_MARGIN, nekoX), window.innerWidth - EDGE_MARGIN);
       nekoY = Math.min(Math.max(EDGE_MARGIN, nekoY), window.innerHeight - EDGE_MARGIN);

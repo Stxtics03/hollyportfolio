@@ -1,6 +1,5 @@
 import { Link } from 'react-router-dom';
 import { Header } from '../components/layout/Header';
-import { ScaleDivider } from '../components/layout/ScaleDivider';
 import { SITE_CONFIG } from '../components/site/SiteShell';
 import { BLOG_META } from '../data/site';
 import { POSTS } from '../data/posts';
@@ -14,9 +13,14 @@ const DATE_FORMAT = new Intl.DateTimeFormat('en-GB', {
 /**
  * The blog index, on its own route.
  *
- * Same spine as the home page — one narrow column, scale dividers running
- * full-bleed past it — so moving between the two reads as one site rather than
- * two. Post bodies aren't built yet; this lists what's in `data/posts.ts`.
+ * Same spine as the home page — one narrow centred column — so moving between
+ * the two reads as one site rather than two. No divider here on purpose: the
+ * home page earns its rules by having sections to separate, while this page is
+ * a masthead and a list, and a full-bleed band across the middle of two
+ * paragraphs is a rule between nothing and nothing.
+ *
+ * Post bodies aren't built yet; this lists what's in `data/posts.ts`, and
+ * falls back to `BLOG_META.empty` while that is bare.
  */
 export function BlogPage() {
   return (
@@ -41,9 +45,7 @@ export function BlogPage() {
           <p className="text-bone/60 tracking-body text-body max-w-[520px]">{BLOG_META.intro}</p>
         </div>
 
-        <div style={{ marginTop: SITE_CONFIG.sectionGap, marginBottom: SITE_CONFIG.sectionGap }}>
-          <ScaleDivider tuning={SITE_CONFIG.scale} flow="right" />
-        </div>
+        <div style={{ height: SITE_CONFIG.sectionGap }} />
 
         <div className="mx-auto w-full max-w-[640px] px-6">
           {POSTS.length === 0 ? (

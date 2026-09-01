@@ -1,4 +1,6 @@
+import { useRef } from 'react';
 import { ScaleDivider } from '../layout/ScaleDivider';
+import { DotField } from './DotField';
 import { Header } from '../layout/Header';
 import { Section } from '../layout/Section';
 import { ProfileCard } from '../hero/ProfileCard';
@@ -64,6 +66,30 @@ export const SITE_CONFIG = {
     /** Height of the fade at the field's top edge, so it dissolves. */
     topFade: 40,
   },
+  /**
+   * The dot field behind the top of the page — see `DotField`. It runs from
+   * the very top through the tech stack and then dissolves, so the first half
+   * of the page has a ground that answers the cursor and the second half
+   * belongs to the tree. Two reactive fields overlapping would read as noise.
+   */
+  dots: {
+    /** Coarser than the pond grid's 8px, so the two never read as one surface. */
+    cell: 24,
+    dot: 1.3,
+    dotLit: 2.6,
+    /** A ruled line every fourth dot — graph paper, not squared paper. */
+    rule: 4,
+    radius: 190,
+    ease: 0.12,
+    /** Both low enough that body copy always wins over the ground. */
+    dotAlpha: 0.16,
+    ruleAlpha: 0.05,
+    /** Height of the fade at the region's edges, so the field ends by
+     *  dissolving into the page rather than stopping on a line. */
+    fade: 160,
+    /** Reaches up behind the fixed header, which is `h-14` — 56px. */
+    topBleed: 56,
+  },
   /** Two rows, opposite directions, speeds that never divide into each other. */
   marquee: {
     topSeconds: 40,
@@ -95,6 +121,8 @@ export const SITE_CONFIG = {
 
 export function SiteShell() {
   const reducedMotion = useReducedMotion();
+  /** The stretch the dot field is allowed to cover — see `DotField`. */
+  const dotRegion = useRef<HTMLDivElement>(null);
   const gap = { marginTop: SITE_CONFIG.sectionGap, marginBottom: SITE_CONFIG.sectionGap };
 
   return (
@@ -104,37 +132,50 @@ export function SiteShell() {
       {/* The bottom padding lives on the tree's wrapper, not here — see the
           note there. `main` padding would sit outside it and unpin the tree. */}
       <main className="pt-14">
-        <div style={{ height: SITE_CONFIG.sectionGap }} />
+        {/* Everything down to the end of the stack sits on the dot field. The
+            field itself is pinned to the viewport; this wrapper is the extent
+            it is masked to, so the lattice holds still under these sections
+            and then dissolves at the divider below the stack instead of
+            following the reader down the rest of the page. The divider lands
+            inside that fade, which keeps the two from reading as a seam
+            stacked on a seam. */}
+        <div ref={dotRegion} className="relative">
+          <DotField tuning={SITE_CONFIG.dots} region={dotRegion} className="z-0" />
 
-        <Section
-          id={SECTIONS.about.id}
-          label={SECTIONS.about.label}
-          marker={SECTIONS.about.marker}
-          still={reducedMotion}
-        >
-          <ProfileCard />
-        </Section>
+          <div className="relative z-10">
+            <div style={{ height: SITE_CONFIG.sectionGap }} />
 
-        {/* The two bands run opposite ways and pulse out of step — same rule,
-            drawn twice, but never the same frame twice. */}
-        <div style={gap}>
-          <ScaleDivider tuning={SITE_CONFIG.scale} flow="right" delay={0} />
-        </div>
+            <Section
+              id={SECTIONS.about.id}
+              label={SECTIONS.about.label}
+              marker={SECTIONS.about.marker}
+              still={reducedMotion}
+            >
+              <ProfileCard />
+            </Section>
 
-        {/* Inside the column, not full-bleed: the rows belong to the same
-            spine as everything else, and edge-to-edge they read as a separate
-            band bolted onto the page. */}
-        <Section
-          id={SECTIONS.stack.id}
-          label={SECTIONS.stack.label}
-          marker={SECTIONS.stack.marker}
-          still={reducedMotion}
-        >
-          <TechMarquee tuning={SITE_CONFIG.marquee} />
-        </Section>
+            {/* The two bands run opposite ways and pulse out of step — same rule,
+                drawn twice, but never the same frame twice. */}
+            <div style={gap}>
+              <ScaleDivider tuning={SITE_CONFIG.scale} flow="right" delay={0} />
+            </div>
 
-        <div style={gap}>
-          <ScaleDivider tuning={SITE_CONFIG.scale} flow="left" delay={5.5} />
+            {/* Inside the column, not full-bleed: the rows belong to the same
+                spine as everything else, and edge-to-edge they read as a separate
+                band bolted onto the page. */}
+            <Section
+              id={SECTIONS.stack.id}
+              label={SECTIONS.stack.label}
+              marker={SECTIONS.stack.marker}
+              still={reducedMotion}
+            >
+              <TechMarquee tuning={SITE_CONFIG.marquee} />
+            </Section>
+
+            <div style={gap}>
+              <ScaleDivider tuning={SITE_CONFIG.scale} flow="left" delay={5.5} />
+            </div>
+          </div>
         </div>
 
         {/* The tree lives behind these two sections. It sticks to the viewport

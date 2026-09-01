@@ -12,7 +12,15 @@ export const BOOT_PHASES = [
 
 export type BootPhase = (typeof BOOT_PHASES)[number]['label'];
 
-const SESSION_KEY = 'shrestha-exe:booted';
+/**
+ * Chase rate for the visible value, per second. The second one takes over once
+ * every task has resolved and the minimum display time is served: at the
+ * browsing rate a bar sitting at the cap needs about a second and a half to
+ * crawl the last few percent, which is exactly the part of a loader nobody
+ * wants to watch.
+ */
+const CHASE_RATE = 2.8;
+const RELEASE_RATE = 6.5;
 
 export type BootProgressOptions = {
   /** Image URLs to preload. Real bytes — this is what the bar is measuring. */
@@ -23,7 +31,7 @@ export type BootProgressOptions = {
   cap: number;
   /** Resolve when the main app is mounted and ready. Optional for now. */
   appReady?: Promise<unknown>;
-  /** Skip the easing entirely (reduced motion, or a repeat visit). */
+  /** Skip the easing entirely — reduced motion, or the debug slider. */
   instant?: boolean;
   /** Fixed seed keeps the stall pattern reproducible while tuning. */
   seed?: number;
@@ -37,8 +45,6 @@ export type BootProgressState = {
   phase: BootPhase;
   /** Everything resolved, minimum time served, bar landed on 100. */
   isReady: boolean;
-  /** This session already played the full sequence once. */
-  isRepeatVisit: boolean;
 };
 
 export function phaseFor(progress: number): BootPhase {
@@ -64,6 +70,12 @@ export function phaseFor(progress: number): BootPhase {
  *
  * Two gates sit in front of 100%: every task must resolve, and `minDisplayMs`
  * must have elapsed. Until both, the value is capped.
+ *
+ * The sequence has no memory: it runs in full on every load, from zero. It
+ * used to remember the session and skip straight to the end on a second visit,
+ * which is the sensible thing for a loader that is only overhead — but this one
+ * is the front door, and a front door that opens itself once and then never
+ * again is a worse deal than the two seconds it costs.
  */
 export function useBootProgress({
   assets,
@@ -73,16 +85,7 @@ export function useBootProgress({
   instant = false,
   seed = 4242,
 }: BootProgressOptions): BootProgressState {
-  const [isRepeatVisit] = useState(() => {
-    try {
-      return sessionStorage.getItem(SESSION_KEY) === '1';
-    } catch {
-      // Private mode / storage disabled: treat every visit as the first.
-      return false;
-    }
-  });
-
-  const [state, setState] = useState<Omit<BootProgressState, 'isRepeatVisit'>>({
+  const [state, setState] = useState<BootProgressState>({
     progress: 0,
     percent: 0,
     phase: 'INITIALIZING',
@@ -96,8 +99,6 @@ export function useBootProgress({
   const minElapsed = useRef(false);
 
   useEffect(() => {
-    const skipChoreography = instant || isRepeatVisit;
-
     let cancelled = false;
     const markSettled = () => {
       if (!cancelled) settled.current += 1;
@@ -132,7 +133,7 @@ export function useBootProgress({
       () => {
         minElapsed.current = true;
       },
-      skipChoreography ? 0 : minDisplayMs,
+      instant ? 0 : minDisplayMs,
     );
 
     // ---- The visible value ----------------------------------------------
@@ -166,7 +167,8 @@ export function useBootProgress({
 
       if (now >= stallUntil) {
         // Critically damped chase — frame-rate independent, never snaps.
-        value += (target - value) * (1 - Math.exp(-2.8 * speed * delta));
+        const rate = released ? RELEASE_RATE : CHASE_RATE;
+        value += (target - value) * (1 - Math.exp(-rate * speed * delta));
 
         // Real loaders stall and jump. Only below the cap: stalling at 99%
         // is the thing everyone hates about real loaders.
@@ -183,9 +185,9 @@ export function useBootProgress({
       if (!done) frame = requestAnimationFrame(tick);
     };
 
-    if (skipChoreography) {
-      // Repeat visit or reduced motion: no easing, no stalls. Still waits for
-      // the tasks, so the covers are never blank when the screen leaves.
+    if (instant) {
+      // Reduced motion or debug: no easing, no stalls. Still waits for the
+      // tasks, so the covers are never blank when the screen leaves.
       Promise.all(tasks).then(() => {
         if (!cancelled) commit(1, true);
       });
@@ -198,17 +200,7 @@ export function useBootProgress({
       cancelAnimationFrame(frame);
       window.clearTimeout(minTimer);
     };
-  }, [assets, minDisplayMs, cap, appReady, instant, isRepeatVisit, seed]);
+  }, [assets, minDisplayMs, cap, appReady, instant, seed]);
 
-  // Remember the visit only once the sequence has actually completed.
-  useEffect(() => {
-    if (!state.isReady) return;
-    try {
-      sessionStorage.setItem(SESSION_KEY, '1');
-    } catch {
-      // Nothing to do — the sequence simply replays next time.
-    }
-  }, [state.isReady]);
-
-  return { ...state, isRepeatVisit };
+  return state;
 }

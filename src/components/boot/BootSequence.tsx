@@ -81,7 +81,13 @@ export const BOOT_CONFIG = {
     neighbourSaturation: 0.55,
   },
   progress: {
-    /** Floor on how long the screen stays up, even on a warm cache. */
+    /**
+     * Floor on how long the screen stays up, even on a warm cache. The bar
+     * then needs a beat to travel the last few percent and the exit runs for
+     * roughly `exit`'s total, which puts a warm load at about four seconds
+     * door to door — the sequence plays in full on every visit, so this is a
+     * toll that gets paid over and over and it has to stay short.
+     */
     minDisplayMs: 2400,
     /** The bar can't pass this until every real task has resolved. */
     cap: 0.92,
@@ -156,7 +162,7 @@ export const BOOT_CONFIG = {
     expandMs: 620,
     /** A single acid frame at the seam. */
     flashMs: 90,
-    /** Repeat visit within the session: no choreography, just this. */
+    /** Reduced motion: no choreography, just this. */
     fadeMs: 400,
   },
 } as const;
@@ -203,7 +209,6 @@ export function BootSequence({
   const { phase: timelinePhase, skip } = useExitTimeline({
     // Debug pins progress by hand; the exit must not fire off the slider.
     isReady: debug ? false : boot.isReady,
-    isRepeatVisit: boot.isRepeatVisit,
     timing: BOOT_CONFIG.exit,
     reducedMotion,
     onComplete,
