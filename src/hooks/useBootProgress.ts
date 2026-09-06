@@ -19,8 +19,8 @@ export type BootPhase = (typeof BOOT_PHASES)[number]['label'];
  * crawl the last few percent, which is exactly the part of a loader nobody
  * wants to watch.
  */
-const CHASE_RATE = 2.8;
-const RELEASE_RATE = 6.5;
+const CHASE_RATE = 5;
+const RELEASE_RATE = 9;
 
 export type BootProgressOptions = {
   /** Image URLs to preload. Real bytes — this is what the bar is measuring. */
@@ -70,6 +70,14 @@ export function phaseFor(progress: number): BootPhase {
  *
  * Two gates sit in front of 100%: every task must resolve, and `minDisplayMs`
  * must have elapsed. Until both, the value is capped.
+ *
+ * A third gate sits in front of everything *else*: the target can never run
+ * ahead of the elapsed fraction of `minDisplayMs`. Without it a warm cache
+ * settles all nine tasks inside one frame, the target snaps to the cap, and the
+ * chase — however smooth — covers half the track in a quarter of a second, so
+ * the bar looks like it started in the middle. Pacing the target against the
+ * clock means the bar always leaves from a dead zero and travels the whole
+ * distance; real work only ever slows it down from there, never speeds it up.
  *
  * The sequence has no memory: it runs in full on every load, from zero. It
  * used to remember the session and skip straight to the end on a second visit,
@@ -139,7 +147,8 @@ export function useBootProgress({
     // ---- The visible value ----------------------------------------------
     const rng = createRng(seed);
     let value = 0;
-    let lastFrame = performance.now();
+    const started = performance.now();
+    let lastFrame = started;
     let stallUntil = 0;
     let speed = 1;
     let frame = 0;
@@ -163,7 +172,10 @@ export function useBootProgress({
 
       const allSettled = settled.current >= total.current;
       const released = allSettled && minElapsed.current;
-      const target = released ? 1 : Math.min(settled.current / total.current, cap);
+      // Whichever is furthest behind: the work actually done, or the clock.
+      const workTarget = settled.current / total.current;
+      const timeTarget = minDisplayMs > 0 ? (now - started) / minDisplayMs : 1;
+      const target = released ? 1 : Math.min(workTarget, timeTarget, cap);
 
       if (now >= stallUntil) {
         // Critically damped chase — frame-rate independent, never snaps.

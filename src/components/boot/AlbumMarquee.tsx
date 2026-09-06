@@ -3,8 +3,13 @@ import { motion, useAnimationFrame, useMotionValue, useTransform, type MotionVal
 import type { Album } from '../../data/albums';
 
 export type MarqueeTuning = {
-  /** Seconds for one cover to cross the panel. ~2.5s is the brief. */
-  secondsPerCover: number;
+  /**
+   * How hard the strip chases its progress-derived position, per second. This
+   * is smoothing, not speed — the travel is owned by the progress bar. High
+   * enough to keep up, low enough that the bar's stalls arrive here as a glide
+   * rather than a stutter.
+   */
+  chaseRate: number;
   /** Vertical gap between covers, in px. */
   gap: number;
   /**
@@ -26,8 +31,13 @@ export type MarqueeTuning = {
 
 type AlbumMarqueeProps = {
   albums: Album[];
+  /**
+   * Eased boot progress, 0-1. The strip's position is a function of this: at 0
+   * the first cover is on the centre line, at 1 the last one is.
+   */
+  progress: number;
   tuning: MarqueeTuning;
-  /** Freeze the scroll and centre the list. */
+  /** Snap straight to the progress-derived position, with no smoothing. */
   still?: boolean;
   className?: string;
   style?: React.CSSProperties;
@@ -100,14 +110,27 @@ function Cover({ album, index, pitch, size, panelHeight, scroll, tuning }: Cover
 /**
  * Vertical album marquee.
  *
- * The list is rendered twice and the whole strip is translated upward by
- * exactly one list-height before wrapping, so the loop has no seam. Motion is
- * driven by a single motion value advanced in `useAnimationFrame`, rather than
- * a keyframe animation, because every cover's scale has to be a function of
- * that same value — one source of truth, one composited transform each.
+ * The scroll is not a loop on a clock — it is the progress bar in another
+ * shape. The strip travels exactly `albums.length - 1` pitches across the whole
+ * boot, so the first cover is centred at 0% and the *last* one lands on the
+ * centre line as the bar reaches 100%: every album in the set has passed the
+ * centre by the time the card leaves. On a free-running clock at a fixed speed
+ * you only ever saw the first two or three, because the boot is over in about
+ * three seconds and a full lap took twenty.
+ *
+ * Motion is driven by a single motion value advanced in `useAnimationFrame`,
+ * rather than a keyframe animation, because every cover's scale has to be a
+ * function of that same value — one source of truth, one composited transform
+ * each. The value chases its target instead of being set from it directly, so
+ * the strip stays smooth between the bar's whole-percent steps.
+ *
+ * The list is rendered three times and the travel happens inside the middle
+ * copy, so the first and last covers both have neighbours above and below them
+ * and the strip never scrolls into an empty panel at either end.
  */
 export function AlbumMarquee({
   albums,
+  progress,
   tuning,
   still = false,
   className = '',
@@ -116,6 +139,10 @@ export function AlbumMarquee({
   const panelRef = useRef<HTMLDivElement>(null);
   const [box, setBox] = useState({ width: 0, height: 0 });
   const scroll = useMotionValue(0);
+
+  // The frame loop must read the newest progress without re-subscribing.
+  const progressRef = useRef(progress);
+  progressRef.current = progress;
 
   useEffect(() => {
     const panel = panelRef.current;
@@ -136,26 +163,42 @@ export function AlbumMarquee({
   // so more than one is ever visible.
   const size = Math.max(Math.min(box.width - 24, box.height * tuning.coverHeightRatio), 0);
   const pitch = size + tuning.gap;
-  const listHeight = pitch * albums.length;
+
+  /**
+   * Offset that puts the first cover of the MIDDLE copy on the centre line.
+   * Starting on the first copy would open the sequence with an empty top half:
+   * cover 0 centred and nothing above it. The copy above supplies neighbours.
+   */
+  const origin = box.height / 2 - size / 2 - pitch * albums.length;
+  /** Total travel: the first cover's centre line to the last cover's. */
+  const span = pitch * (albums.length - 1);
+
+  /** Where the strip should be for the progress we are showing right now. */
+  const positionFor = (value: number) => origin - Math.min(Math.max(value, 0), 1) * span;
 
   useAnimationFrame((_, delta) => {
-    if (still || listHeight === 0) return;
-    const perSecond = pitch / tuning.secondsPerCover;
-    let next = scroll.get() - (perSecond * delta) / 1000;
-    // Wrap by exactly one list height — the duplicated copy is already there.
-    if (next <= -listHeight) next += listHeight;
-    scroll.set(next);
+    if (size === 0) return;
+    const target = positionFor(progressRef.current);
+    if (still) {
+      scroll.set(target);
+      return;
+    }
+    const current = scroll.get();
+    // Frame-rate independent chase — never snaps, never overshoots.
+    scroll.set(current + (target - current) * (1 - Math.exp((-tuning.chaseRate * delta) / 1000)));
   });
 
-  // Park the list so a cover sits on the centre line when frozen.
+  // Land the strip on its true position whenever the geometry changes, so a
+  // resize doesn't leave it gliding in from wherever the old layout put it.
   useEffect(() => {
-    if (still && listHeight > 0) {
-      scroll.set(box.height / 2 - size / 2 - pitch);
-    }
-  }, [still, listHeight, box.height, size, pitch, scroll]);
+    if (size > 0) scroll.set(positionFor(progressRef.current));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [size, pitch, box.height]);
 
-  // Two copies: the strip only ever travels one list-height before wrapping.
-  const strip = [...albums, ...albums];
+  // Three copies. The travel happens inside the middle one; the copies either
+  // side are what the first and last covers have as neighbours, so the strip
+  // never scrolls into empty panel at either end.
+  const strip = [...albums, ...albums, ...albums];
 
   return (
     <div

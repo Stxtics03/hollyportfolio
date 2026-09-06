@@ -67,15 +67,31 @@ export const BOOT_CONFIG = {
     padding: 26,
     /** Reserved for the status bar (stage 4) so nothing shifts when it lands. */
     statusBarHeight: 58,
-    /** Left panel's share of the card's width. */
-    panelWidthRatio: 0.38,
+    /**
+     * Left panel's share of the card's width. Narrower than it was: the covers
+     * are sized off the panel's HEIGHT so that more than one is on screen at a
+     * time, and any panel width past that just becomes dead margin either side
+     * of the strip.
+     */
+    panelWidthRatio: 0.32,
   },
   marquee: {
-    /** Seconds for one cover to cross the panel. */
-    secondsPerCover: 2.5,
+    /**
+     * Smoothing on the strip's chase, per second — NOT its speed. The travel
+     * is owned by the progress bar now: the whole set scrolls past exactly
+     * once across the boot, so the last cover lands on the centre line as the
+     * bar hits 100%.
+     */
+    chaseRate: 7,
     gap: 14,
-    /** Centre cover plus a slice of its neighbours. */
-    coverHeightRatio: 0.62,
+    /**
+     * Cover size as a fraction of the panel's height, which is also what
+     * decides how many are on screen at once. All eight now pass through in
+     * one boot, so each needs to be visible for longer than the moment it
+     * spends centred: at this ratio a cover has a full neighbour under it
+     * rather than a sliver, and stays in frame for about a second.
+     */
+    coverHeightRatio: 0.56,
     neighbourScale: 0.9,
     neighbourOpacity: 0.45,
     neighbourSaturation: 0.55,
@@ -84,11 +100,16 @@ export const BOOT_CONFIG = {
     /**
      * Floor on how long the screen stays up, even on a warm cache. The bar
      * then needs a beat to travel the last few percent and the exit runs for
-     * roughly `exit`'s total, which puts a warm load at about four seconds
+     * roughly `exit`'s total, which puts a warm load at about five seconds
      * door to door — the sequence plays in full on every visit, so this is a
-     * toll that gets paid over and over and it has to stay short.
+     * toll that gets paid over and over and it can't grow much past this.
+     *
+     * This is also the marquee's speed control. The strip's travel is a
+     * function of progress, not of a clock of its own, so the eight covers
+     * scroll past in exactly the time the bar takes: stretch this and the
+     * whole left panel slows down with it.
      */
-    minDisplayMs: 2400,
+    minDisplayMs: 3600,
     /** The bar can't pass this until every real task has resolved. */
     cap: 0.92,
     /** Fixed seed keeps the stall/jump pattern reproducible while tuning. */
@@ -319,6 +340,7 @@ export function BootSequence({
                 >
                   <AlbumMarquee
                     albums={ALBUMS}
+                    progress={view.progress}
                     tuning={BOOT_CONFIG.marquee}
                     still={frozen}
                     className="h-full w-full"

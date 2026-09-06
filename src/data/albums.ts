@@ -10,9 +10,9 @@ export type Album = {
 //
 // Each file in `public/albums/` is a 96px square run through the same 8×8
 // ordered (Bayer) kernel as the rest of the piece — see `lib/dither.ts` — and
-// quantised to six levels a channel. They are deliberately tiny: the marquee
-// scales them back up with `image-rendering: pixelated`, so the pixels are the
-// point and a larger source would only blur them.
+// quantised to six levels a channel. They are deliberately tiny: the boot
+// album sheet scales them back up with `image-rendering: pixelated`, so the
+// pixels are the point and a larger source would only blur them.
 //
 // The untouched originals are kept in `assets/albums/` (outside `public/`, so
 // they are archived rather than shipped) and the script that pixelates them is
