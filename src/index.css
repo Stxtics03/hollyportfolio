@@ -45,6 +45,7 @@
     --color-acid-glow: 128 198 251;
     --color-bone: 242 242 242;
     --color-edge: 28 28 28;
+    --color-rule: 72 72 72;
 
     --smoke-soft: rgba(255, 255, 255, 0.06);
     --smoke: rgba(255, 255, 255, 0.09);
@@ -74,6 +75,7 @@
     --color-acid-glow: 48 134 232;
     --color-bone: 17 17 17;
     --color-edge: 205 203 195;
+    --color-rule: 150 148 140;
 
     --smoke-soft: rgba(0, 0, 0, 0.06);
     --smoke: rgba(0, 0, 0, 0.1);

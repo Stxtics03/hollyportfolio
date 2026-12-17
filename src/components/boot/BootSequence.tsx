@@ -232,6 +232,7 @@ export function BootSequence({
     isReady: debug ? false : boot.isReady,
     timing: BOOT_CONFIG.exit,
     reducedMotion,
+    canSkip: !debug,
     onComplete,
     onPhaseChange,
   });
@@ -250,11 +251,16 @@ export function BootSequence({
     : boot;
 
   const screen = (
-    <div
+    <motion.div
       className="relative h-[100dvh] w-full overflow-hidden bg-ink"
-      // Skippable from anywhere in the transition, per the brief. Esc is
-      // handled inside the timeline hook.
-      onClick={exitPhase === 'idle' ? undefined : skip}
+      // Skippable from the first frame. Esc is handled inside the timeline
+      // hook. Debug pins phases by hand, so there a click must do nothing.
+      onClick={debug ? undefined : skip}
+      // The whole screen fades, not just the card: the site is already mounted
+      // underneath, so this reveals it rather than cutting to it.
+      initial={false}
+      animate={{ opacity: exitPhase === 'fade' ? 0 : 1 }}
+      transition={{ duration: BOOT_CONFIG.exit.fadeMs / 1000, ease: EASE_REVEAL }}
     >
       {/* Base field: near-black with a slight radial lift behind the card. */}
       <div
@@ -392,6 +398,19 @@ export function BootSequence({
         />
       </div>
 
+      {/* Says the way out exists. Arrives a beat late so the card lands first,
+          and leaves with the contents. */}
+      {debug || showTypeSpecimen ? null : (
+        <motion.p
+          className="text-bone/60 tracking-label text-micro pointer-events-none absolute inset-x-0 bottom-6 z-10 text-center uppercase"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: exitPhase === 'idle' ? 1 : 0 }}
+          transition={{ duration: 0.3, delay: exitPhase === 'idle' ? 0.8 : 0 }}
+        >
+          Click or Esc to skip
+        </motion.p>
+      )}
+
       {/* Ink curtain: wipes across while the card expands, so the handoff is a
           surface passing over the screen rather than a shape growing on it. */}
       <motion.div
@@ -411,7 +430,7 @@ export function BootSequence({
         animate={{ opacity: exitPhase === 'flash' ? 0.92 : 0 }}
         transition={{ duration: BOOT_CONFIG.exit.flashMs / 1000, ease: 'linear' }}
       />
-    </div>
+    </motion.div>
   );
 
   if (!debug) return screen;

@@ -7,7 +7,7 @@ type Entry =
 
 const TONE_CLASS: Record<TerminalLine['tone'], string> = {
   out: 'text-bone/80',
-  dim: 'text-bone/40',
+  dim: 'text-bone/60',
   accent: 'text-acid',
 };
 
@@ -141,14 +141,14 @@ export function Terminal() {
   };
 
   return (
-    <div className="border-smoke bg-ink overflow-hidden rounded-2xl border">
+    <div className="border-rule bg-ink overflow-hidden border">
       {/* Title bar. The lights are palette, not the usual red/amber/green —
           three foreign hues would undo the two-colour composition. */}
-      <div className="border-smoke-soft flex items-center gap-2 border-b px-4 py-3">
-        <span className="bg-bone/25 h-[9px] w-[9px] rounded-full" aria-hidden />
-        <span className="bg-bone/40 h-[9px] w-[9px] rounded-full" aria-hidden />
-        <span className="bg-acid h-[9px] w-[9px] rounded-full" aria-hidden />
-        <span className="text-bone/35 tracking-label text-micro flex-1 text-center">
+      <div className="border-rule flex items-center gap-2 border-b px-4 py-3">
+        <span className="bg-bone/25 h-[9px] w-[9px]" aria-hidden />
+        <span className="bg-bone/40 h-[9px] w-[9px]" aria-hidden />
+        <span className="bg-acid h-[9px] w-[9px]" aria-hidden />
+        <span className="text-bone/60 tracking-body text-micro flex-1 text-center">
           {TERMINAL.title}
         </span>
         {/* Balances the lights so the title sits truly centred. */}
@@ -158,7 +158,7 @@ export function Terminal() {
       {/* Clicking anywhere in the body focuses the prompt, as a terminal does. */}
       <div
         ref={scrollRef}
-        className="max-h-[260px] overflow-y-auto px-4 py-3"
+        className="h-[180px] overflow-y-auto px-4 py-3"
         onClick={() => inputRef.current?.focus()}
       >
         <div aria-live="polite" className="flex flex-col gap-1">

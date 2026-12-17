@@ -1,4 +1,4 @@
-import { BRAND_MARKS } from './techIcons';
+import { BRAND_MARKS, markFill } from './techIcons';
 import { TECH_ROW_A, TECH_ROW_B, type TechItem } from '../../data/techStack';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
 
@@ -24,8 +24,9 @@ function Item({ item }: { item: TechItem }) {
           className="shrink-0"
           // Brand colour is always present in the markup; the row desaturates
           // it. That way "restore full colour" on hover is one filter change,
-          // not a second set of assets.
-          style={{ fill: `#${mark.hex}` }}
+          // not a second set of assets. Near-black and near-white marks take
+          // the text colour instead, or Next.js is invisible in the dark.
+          style={{ fill: markFill(mark.hex) }}
           aria-hidden
         >
           <path d={mark.path} />
@@ -42,7 +43,7 @@ function Item({ item }: { item: TechItem }) {
 
   if (item.url) {
     return (
-      <a href={item.url} target="_blank" rel="noreferrer noopener" className={`${className} focus-ring rounded-[4px]`}>
+      <a href={item.url} target="_blank" rel="noreferrer noopener" className={`${className} focus-ring`}>
         {content}
       </a>
     );

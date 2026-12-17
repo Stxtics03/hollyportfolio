@@ -28,13 +28,13 @@ export const TERMINAL = {
       { tone: 'dim', text: 'Pipelines, infrastructure, and the glue nobody sees.' },
     ],
     'stack.txt': [
-      { tone: 'out', text: 'docker · kubernetes · terraform · aws' },
-      { tone: 'out', text: 'go · python · typescript · bash' },
+      { tone: 'out', text: 'docker · linux · google cloud · aws' },
+      { tone: 'out', text: 'python · typescript · fastapi · postgres' },
       { tone: 'dim', text: 'and a great deal of yaml' },
     ],
     'contact.txt': [
       { tone: 'out', text: 'github.com/Stxtics03' },
-      { tone: 'dim', text: 'the rest is in the links panel' },
+      { tone: 'dim', text: 'the rest is at the bottom of the page' },
     ],
   } as Record<string, TerminalLine[]>,
 

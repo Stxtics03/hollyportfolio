@@ -22,6 +22,8 @@ type UseExitTimelineOptions = {
   timing: ExitTiming;
   /** Reduced motion also takes the plain fade path. */
   reducedMotion?: boolean;
+  /** Turns Esc off. Debug mode pins phases by hand, so it must not skip. */
+  canSkip?: boolean;
   /** Fired once, when the loader is finished and safe to unmount. */
   onComplete?: () => void;
   /**
@@ -40,6 +42,7 @@ export function useExitTimeline({
   isReady,
   timing,
   reducedMotion = false,
+  canSkip = true,
   onComplete,
   onPhaseChange,
 }: UseExitTimelineOptions): { phase: ExitPhase; skip: () => void } {
@@ -66,11 +69,22 @@ export function useExitTimeline({
     onCompleteRef.current?.();
   }, []);
 
-  /** Click or Esc: cut straight to the end, from wherever we are. */
+  /**
+   * Click or Esc. Mid-exit this cuts straight to the end. While the bar is
+   * still running it takes the short fade instead: a hard cut from a
+   * half-loaded screen looks like a crash, not like a choice.
+   */
   const skip = useCallback(() => {
     clearTimers();
-    finish();
-  }, [clearTimers, finish]);
+    if (started.current) {
+      finish();
+      return;
+    }
+    // Claims the timeline, so the bar finishing mid-fade can't start a second.
+    started.current = true;
+    setPhase('fade');
+    timers.current.push(window.setTimeout(finish, timing.fadeMs));
+  }, [clearTimers, finish, timing.fadeMs]);
 
   useEffect(() => {
     // Guarded by a ref, not by `phase`. With `phase` in the dependency array
@@ -110,16 +124,16 @@ export function useExitTimeline({
     onPhaseChangeRef.current?.(phase);
   }, [phase]);
 
-  // Skip on click anywhere, or Esc.
+  // Esc works from the first frame. Clicks are handled by the screen itself.
   useEffect(() => {
-    if (phase === 'idle' || phase === 'done') return;
+    if (!canSkip || phase === 'done') return;
 
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') skip();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [phase, skip]);
+  }, [canSkip, phase, skip]);
 
   useEffect(() => clearTimers, [clearTimers]);
 

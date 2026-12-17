@@ -6,71 +6,62 @@ import { EASE_REVEAL } from '../../lib/easings';
 type SectionProps = {
   /** Anchor target; nav links jump here. Also ties the heading to the region. */
   id: string;
-  /**
-   * The small mono label above the block — `* tech stack`, `01 about`. The
-   * marker is rendered in `acid`, the label in dimmed bone.
-   */
+  /** The section's heading. */
   label: string;
-  /** Marker before the label. `*` across the site — see `data/site.ts`. */
+  /** Marker before the label, drawn in `acid`. See `data/site.ts`. */
   marker?: string;
   /** Rendered full-bleed, outside the column. */
   bleed?: ReactNode;
+  /** Backs the heading with the page colour, where artwork runs behind it. */
+  plate?: boolean;
   /** Skip the reveal (reduced motion). */
   still?: boolean;
-  /**
-   * Override the column width for this block, in px. The spine is 640 and
-   * everything should stay on it; the hero is the one exception, because a
-   * two-column row with a terminal in it cannot breathe at 640.
-   */
-  width?: number;
-  children: ReactNode;
+  children?: ReactNode;
 };
 
 /**
  * One block of the page.
  *
- * The spine of this layout is a single narrow centred column; the only things
- * allowed outside it are dividers and deliberate full-bleed content passed as
- * `bleed`. Reveal is fade + 12px rise, once, never on scroll-up.
+ * Only the heading reveals here. Whatever sits under it brings its own
+ * entrance, if it wants one: fading the block *and* the things inside it meant
+ * every card arrived through two fades at once, which read as lag, and a tall
+ * section had to be a screen deep before any of it showed.
  */
 export function Section({
   id,
   label,
   marker = '*',
   bleed,
+  plate = false,
   still = false,
-  width = 640,
   children,
 }: SectionProps) {
-  const { ref, inView } = useInViewOnce<HTMLElement>({ disabled: still });
+  const { ref, inView } = useInViewOnce<HTMLDivElement>({ disabled: still });
   const headingId = `${id}-label`;
 
   return (
-    <section ref={ref} id={id} aria-labelledby={headingId} className="scroll-mt-24">
-      <motion.div
-        initial={still ? false : { opacity: 0, y: 12 }}
-        animate={inView ? { opacity: 1, y: 0 } : { opacity: 0, y: 12 }}
-        transition={{ duration: 0.6, ease: EASE_REVEAL }}
-      >
-        <div className="mx-auto w-full px-6" style={{ maxWidth: width }}>
-          {/* Section headers carry the page's structure, so they are sized to
-              be read at a glance rather than hunted for. Tracking eases off as
-              the size goes up — label spacing that reads as deliberate at 12px
-              reads as broken at 24px. */}
-          <h2 id={headingId} className="tracking-heading text-sub mb-8 flex items-center gap-3">
-            <span className="text-acid" aria-hidden>
-              {marker}
-            </span>
-            {/* No case override: the base stylesheet uppercases every heading,
-                and section labels are headings like any other. */}
-            <span className="text-bone/70">{label}</span>
-          </h2>
+    // Focusable by script only, so a nav jump can carry keyboard focus with it.
+    <section id={id} tabIndex={-1} aria-labelledby={headingId} className="scroll-mt-24 outline-none">
+      <div ref={ref} className="max-w-page mx-auto w-full px-6">
+        <motion.h2
+          id={headingId}
+          className={`text-bone tracking-heading text-title md:text-display-sm mb-8 flex w-fit items-baseline gap-4 md:mb-10 ${
+            plate ? 'bg-ink -ml-3 px-3 py-1' : ''
+          }`}
+          initial={still ? false : { opacity: 0, y: 12 }}
+          animate={inView ? { opacity: 1, y: 0 } : { opacity: 0, y: 12 }}
+          transition={{ duration: 0.6, ease: EASE_REVEAL }}
+        >
+          <span className="text-acid" aria-hidden>
+            {marker}
+          </span>
+          {label}
+        </motion.h2>
 
-          {children}
-        </div>
+        {children}
+      </div>
 
-        {bleed}
-      </motion.div>
+      {bleed}
     </section>
   );
 }

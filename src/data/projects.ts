@@ -1,89 +1,90 @@
 /**
  * The work shown in the `projects` section.
  *
- * Shape ported from `D:\Program\Portfolio-latest` (`src/constants/index.js`,
- * the `projects` array) so the cards carry the same fields its `ProjectCard`
- * did — preview, title, description, tech, links. Two deliberate changes: the
- * `category` line is dropped, because the reference layout this is built to
- * puts the year in that slot instead, and `github`/`live` are separate links
- * rather than one card-wide anchor, so a project with no deployment simply
- * shows one link instead of a dead one.
- *
- * Every description here is written from the repository's own README. None of
- * these three repos carries a GitHub description or a homepage, so nothing in
- * this file can be regenerated from the API — it is hand-written copy and
- * should be edited as such.
- *
- * LENGTH BUDGET: keep `description` at or under ~85 characters. The card does
- * not clamp the text, on purpose — a card trailing off in `…` advertises a
- * "read more" that does not exist. At the two-column width a line holds about
- * 30 characters, so ~85 is three lines, and anything longer simply makes that
- * one card taller than the rest of its row.
+ * Every claim here was checked against the repository itself on 2026-12-17, not
+ * only its README: InfraLock's README says PostgreSQL, while its code and
+ * compose file run MySQL. Keep it that way when editing. The result is set at
+ * 96px, so it is the one number on the page that has to be true.
  */
 
-/** A brand mark to draw on a card. `slug` must exist in `BRAND_MARKS`. */
+/** A brand mark. `slug` must exist in `BRAND_MARKS`. */
 export type TechRef = {
   name: string;
   slug: string;
 };
 
+/**
+ * The drawing beside a project. Each is specific to the fact it illustrates —
+ * see `ProjectFigure` — so a new project needs either one of these or a new
+ * drawing, never a generic stand-in.
+ */
+export type FigureKind = 'compression' | 'error-scale' | 'sweeps' | 'statement';
+
 export type Project = {
-  /** Stable id. Seeds the generated preview, and names the real one. */
   slug: string;
   title: string;
-  /** Shown against the title, as in the reference layout. */
   year: string;
+  /** What it is and what was done, in two or three sentences. */
   description: string;
-  tech: TechRef[];
-  github?: string;
-  /** Omitted when nothing is deployed — the card then shows no `live` link. */
+  /** The headline result. Keep `value` to five characters: it is set huge. */
+  result: { value: string; label: string };
+  figure: FigureKind;
+  /** How to read the drawing. */
+  caption: string;
+  tech: string[];
+  github: string;
+  /** Omitted when nothing is deployed. */
   live?: string;
-  /**
-   * A real screenshot under `public/projects/`. Optional on purpose: when it
-   * is missing, or fails to load, the card paints a dithered stand-in rather
-   * than showing a broken frame. Drop a PNG at `/projects/<slug>.png` and set
-   * this to start using it.
-   */
-  preview?: string;
 };
 
 export const PROJECTS: Project[] = [
   {
-    slug: 'voice-to-voice-agent',
-    title: 'Voice-to-Voice Agent',
-    year: '2026',
-    description: 'Spoken agent that infers how you feel and adapts its reply. 4.60% WER.',
-    tech: [
-      { name: 'Python', slug: 'python' },
-      { name: 'PyTorch', slug: 'pytorch' },
-      { name: 'Jupyter', slug: 'jupyter' },
-      { name: 'Flask', slug: 'flask' },
-    ],
-    github: 'https://github.com/Stxtics03/VTV-adaptive-conversational-agent-with-SAI',
-  },
-  {
     slug: 'neural-network-compression',
     title: 'Neural Network Compression',
     year: '2026',
-    description: 'LeNet-5 compressed 147× at 0.54pp accuracy loss, five techniques deep.',
-    tech: [
-      { name: 'Python', slug: 'python' },
-      { name: 'PyTorch', slug: 'pytorch' },
-      { name: 'NumPy', slug: 'numpy' },
-    ],
+    description:
+      'LeNet-5 on MNIST, cut from 241 KB to 1.6 KB by stacking learned sparsity with 4-bit quantization-aware training. I also measured whether it ran any faster. It didn’t, and the write-up says so.',
+    result: { value: '147×', label: 'smaller, for 0.54 points of accuracy' },
+    figure: 'compression',
+    caption: '147 squares is the original model. The one still lit is what’s left.',
+    tech: ['Python', 'PyTorch', 'NumPy'],
     github: 'https://github.com/Stxtics03/Neural-Network-Comp',
+  },
+  {
+    slug: 'voice-to-voice-agent',
+    title: 'Voice-to-Voice Agent',
+    year: '2026',
+    description:
+      'You talk. It works out what you said and how you seem to feel, then answers out loud in a tone that fits. Speech recognition and emotion inference both run locally.',
+    result: { value: '4.60%', label: 'word error rate, against a goal of 8.72%' },
+    figure: 'error-scale',
+    caption: 'Each tick is 0.1% of words misheard, so shorter is better.',
+    tech: ['Python', 'PyTorch', 'Whisper', 'FastAPI'],
+    github: 'https://github.com/Stxtics03/VTV-adaptive-conversational-agent-with-SAI',
   },
   {
     slug: 'infralock',
     title: 'InfraLock',
     year: '2026',
-    description: 'Cloud security and compliance — automated checks, alerts, audit trail.',
-    tech: [
-      { name: 'React', slug: 'react' },
-      { name: 'Express', slug: 'express' },
-      { name: 'MySQL', slug: 'mysql' },
-      { name: 'Docker', slug: 'docker' },
-    ],
+    description:
+      'Data-centre management with the security built in. Racks, nodes, incidents and SLAs in one place, config files encrypted with AES-256-GCM, and an audit trail written by the database itself.',
+    result: { value: '5 min', label: 'between anomaly sweeps of every active node' },
+    figure: 'sweeps',
+    caption: 'One day of sweeps. 288 squares, one every five minutes.',
+    tech: ['React', 'Express', 'MySQL', 'Docker'],
     github: 'https://github.com/Stxtics03/infralock',
+  },
+  {
+    slug: 'paper-trail',
+    title: 'Paper Trail',
+    year: '2026',
+    description:
+      'Drop in a PDF bank statement and get every transaction pulled out, sorted into spending categories and ready to export. The parsing all happens in your browser.',
+    result: { value: '0', label: 'files leave your machine' },
+    figure: 'statement',
+    caption: 'A statement going in. The lit rows have found their category.',
+    tech: ['React', 'TypeScript', 'pdf.js', 'Chart.js'],
+    github: 'https://github.com/Stxtics03/paper-trail-tool',
+    live: 'https://paper-trail-tool.vercel.app',
   },
 ];

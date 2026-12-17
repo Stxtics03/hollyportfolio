@@ -10,7 +10,7 @@
  *   expand — the card scales past the viewport, radius relaxing to 0
  *   flash  — a single acid frame at the seam
  *   done   — the loader is finished; `onComplete` has fired
- *   fade   — repeat visit within the session: a plain 400ms fade, no choreography
+ *   fade   — skipped while loading, or reduced motion: a plain 400ms fade
  */
 export const EXIT_PHASES = [
   'idle',

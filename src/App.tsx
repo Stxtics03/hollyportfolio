@@ -3,19 +3,22 @@ import { Route, Routes, useLocation } from 'react-router-dom';
 import { BootSequence } from './components/boot/BootSequence';
 import { SiteShell } from './components/site/SiteShell';
 import { BlogPage } from './pages/BlogPage';
+import { ScrollManager } from './components/layout/ScrollManager';
 import { OnekoCat } from './components/pet/OnekoCat';
 import { toExitPhase, type ExitPhase } from './lib/exitPhase';
 
 export default function App() {
   const params = new URLSearchParams(window.location.search);
-  const { pathname } = useLocation();
+  const { pathname, hash } = useLocation();
 
   /**
    * The loader is the site's front door, so it only plays on the front door.
    * Arriving at a shared `/blog` link and being held for 2.4s would be a toll,
-   * not an introduction. It also plays once per session — see `useBootProgress`.
+   * not an introduction — and the same goes for a link to one section, which
+   * is someone asking for that section. Otherwise it runs in full on every
+   * load — see `useBootProgress`.
    */
-  const [booting, setBooting] = useState(() => pathname === '/');
+  const [booting, setBooting] = useState(() => pathname === '/' && !hash);
 
   const handleComplete = useCallback(() => setBooting(false), []);
 
@@ -36,6 +39,9 @@ export default function App() {
         {/* Anything else falls back to the index rather than a dead end. */}
         <Route path="*" element={<SiteShell />} />
       </Routes>
+
+      {/* After the routes, so a section exists before anything scrolls to it. */}
+      <ScrollManager />
 
       {/* Site-wide, and only once the loader is gone: the boot sequence needs
           every frame it can get, and a cat wandering over the loading screen

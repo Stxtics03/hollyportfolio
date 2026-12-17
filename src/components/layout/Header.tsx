@@ -2,16 +2,25 @@ import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { ThemeToggle } from './ThemeToggle';
 import { NAV_LINKS, WORDMARK } from '../../data/site';
+import { useActiveSection } from '../../hooks/useActiveSection';
+
+/** In-page targets, for the "you are here" marker. */
+const SECTION_IDS = NAV_LINKS.filter((link) => !link.isRoute)
+  .map((link) => link.href.slice(1))
+  .join(',');
 
 /**
- * Sticky header: transparent over the page, with a `smoke` hairline that only
- * appears once you've scrolled off the top. Backdrop blur throughout so type
- * passing underneath never fights the nav.
+ * Fixed header: transparent over the page until you scroll, then a solid bar
+ * with a rule under it.
+ *
+ * Every link goes through the router, section links included. They used to be
+ * plain anchors, which from `/blog` meant a full page load — and a full page
+ * load means sitting through the boot sequence to reach the projects.
  */
 export function Header() {
   const [scrolled, setScrolled] = useState(false);
   const { pathname } = useLocation();
-  const onHome = pathname === '/';
+  const active = useActiveSection(pathname === '/blog' ? '' : SECTION_IDS);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 8);
@@ -20,57 +29,45 @@ export function Header() {
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
-  const linkClass =
-    'text-bone/60 hover:text-bone tracking-label text-micro focus-ring group relative rounded-[4px] uppercase transition-colors';
-
-  /** Underline grows from the left rather than fading in. */
-  const underline = (
-    <span
-      aria-hidden
-      className="bg-acid absolute -bottom-1 left-0 h-px w-0 transition-[width] duration-300 group-hover:w-full"
-    />
-  );
-
   return (
     <header
-      className="fixed inset-x-0 top-0 z-40 backdrop-blur-md transition-colors duration-300"
-      style={{
-        backgroundColor: scrolled ? 'rgb(var(--color-ink) / 0.72)' : 'transparent',
-        borderBottom: `1px solid ${scrolled ? 'var(--smoke)' : 'transparent'}`,
-      }}
+      className={`fixed inset-x-0 top-0 z-40 border-b transition-colors duration-200 ${
+        scrolled ? 'bg-ink border-rule' : 'border-transparent'
+      }`}
     >
-      <div className="mx-auto flex h-14 w-full max-w-[640px] items-center justify-between px-6">
+      <div className="max-w-page mx-auto flex h-14 w-full items-center justify-between gap-3 px-6">
         <Link
           to="/"
-          className="text-bone tracking-label text-micro focus-ring rounded-[4px] uppercase"
+          className="text-bone tracking-body text-micro focus-ring sm:tracking-label uppercase"
         >
           {WORDMARK}
         </Link>
 
-        <nav aria-label="Sections" className="flex items-center gap-5">
+        <nav aria-label="Main" className="flex items-center gap-2 sm:gap-4">
+          <ul className="flex items-center sm:gap-1">
+            {NAV_LINKS.map((link) => {
+              const current = link.isRoute
+                ? pathname === link.href
+                : active === link.href.slice(1);
+
+              return (
+                <li key={link.href} className={link.wideOnly ? 'hidden sm:block' : undefined}>
+                  <Link
+                    to={link.isRoute ? link.href : { pathname: '/', hash: link.href }}
+                    aria-current={current ? (link.isRoute ? 'page' : 'true') : undefined}
+                    className={`tracking-body text-micro focus-ring block px-2 py-1 uppercase ${
+                      current ? 'bg-bone text-ink' : 'text-bone/75 hover:bg-acid hover:text-ink'
+                    }`}
+                  >
+                    {link.label}
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+
           {/* Owns its own theme state on purpose — see ThemeToggle. */}
           <ThemeToggle />
-
-          <ul className="flex items-center gap-4">
-            {NAV_LINKS.map((link) => (
-              <li key={link.href}>
-                {link.isRoute ? (
-                  <Link to={link.href} className={linkClass}>
-                    {link.label}
-                    {underline}
-                  </Link>
-                ) : (
-                  // Anchors resolve against home, so they still work when
-                  // clicked from another route — the router handles the jump
-                  // to `/` and the hash lands once the page is there.
-                  <a href={onHome ? link.href : `/${link.href}`} className={linkClass}>
-                    {link.label}
-                    {underline}
-                  </a>
-                )}
-              </li>
-            ))}
-          </ul>
         </nav>
       </div>
     </header>

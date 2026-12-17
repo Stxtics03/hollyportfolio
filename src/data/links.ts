@@ -1,3 +1,5 @@
+import { POSTS } from './posts';
+
 export type LinkId = 'github' | 'x' | 'gmail' | 'linkedin' | 'blog';
 
 export type SiteLink = {
@@ -32,6 +34,8 @@ export const LINKS: SiteLink[] = [
     href: 'https://www.linkedin.com/in/shrestha-chandra-787452311',
   },
 
-  // The sixth tile. Pointing it at the blog keeps the grid full and useful.
-  { id: 'blog', label: 'Blog', href: '/blog', internal: true },
+  // Shows up with the first post, the same as the nav link.
+  ...(POSTS.length > 0
+    ? [{ id: 'blog' as const, label: 'Blog', href: '/blog', internal: true }]
+    : []),
 ];

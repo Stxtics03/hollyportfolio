@@ -3,14 +3,14 @@ import { LinkIcon } from './LinkIcons';
 import { LINKS, type SiteLink } from '../../data/links';
 
 const TILE_BASE =
-  'group border-smoke bg-ink-soft relative flex h-8 w-8 items-center justify-center rounded-[10px] border transition-all duration-200';
+  'group border-rule bg-ink relative flex h-10 w-10 items-center justify-center border';
 
 /** The platform name, revealed under a tile on hover. */
 function TileLabel({ label }: { label: string }) {
   return (
     <span
       aria-hidden
-      className="text-bone/50 tracking-label text-micro pointer-events-none absolute -bottom-5 left-1/2 -translate-x-1/2 whitespace-nowrap opacity-0 transition-opacity duration-200 group-hover:opacity-100"
+      className="text-bone/75 tracking-body text-micro pointer-events-none absolute -bottom-6 left-1/2 -translate-x-1/2 whitespace-nowrap opacity-0 transition-opacity duration-200 group-hover:opacity-100"
     >
       {label}
     </span>
@@ -20,7 +20,7 @@ function TileLabel({ label }: { label: string }) {
 function Tile({ link }: { link: SiteLink }) {
   // Icons sit bright by default, as in the reference — these are the page's
   // outbound doors, not decoration.
-  const live = `${TILE_BASE} text-bone/85 hover:text-bone hover:border-smoke-hard focus-ring hover:-translate-y-[2px]`;
+  const live = `${TILE_BASE} text-bone hover:border-acid hover:bg-acid hover:text-ink focus-ring`;
 
   // No handle yet: render the tile, but never as a link that goes nowhere.
   if (!link.href) {

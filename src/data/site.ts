@@ -1,3 +1,5 @@
+import { POSTS } from './posts';
+
 /**
  * Everything the shell says out loud. No copy is hardcoded inside components —
  * edit the site's words here.
@@ -12,14 +14,20 @@ export type NavLink = {
   href: string;
   /** True when this is a route change rather than a jump within the page. */
   isRoute?: boolean;
+  /** Dropped below `sm`, where the bar has no room for it. */
+  wideOnly?: boolean;
 };
 
 export const WORDMARK = 'SHRESTHA.EXE';
 
 export const NAV_LINKS: NavLink[] = [
-  { label: 'About', href: '#about' },
-  { label: 'Blog', href: '/blog', isRoute: true },
   { label: 'Projects', href: '#projects' },
+  { label: 'Stack', href: '#stack', wideOnly: true },
+  { label: 'Experience', href: '#experience', wideOnly: true },
+  // Appears by itself with the first entry in `data/posts.ts`. Until then the
+  // link only led to an apology.
+  ...(POSTS.length > 0 ? [{ label: 'Blog', href: '/blog', isRoute: true }] : []),
+  { label: 'Contact', href: '#contact' },
 ];
 
 export type SectionMeta = {
@@ -37,11 +45,18 @@ export type SectionMeta = {
 
 /** Blog lives on its own route, so it is not a section of the home page. */
 export const SECTIONS = {
-  about: { id: 'about', label: 'about', marker: '*' },
   stack: { id: 'stack', label: 'tech stack', marker: '*' },
   projects: { id: 'projects', label: 'projects', marker: '*' },
-  experience: { id: 'experience', label: 'work experience', marker: '*' },
+  experience: { id: 'experience', label: 'experience', marker: '*' },
+  contact: { id: 'contact', label: 'contact', marker: '*' },
 } as const satisfies Record<string, SectionMeta>;
+
+export const CONTACT = {
+  lead: 'Got something that only works on your machine? I’m available for work, and email is the fastest way to reach me.',
+  copy: 'Copy address',
+  copied: 'Copied',
+  copyFailed: 'Couldn’t copy, select it above',
+} as const;
 
 export const BLOG_META = {
   label: 'blog',

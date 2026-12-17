@@ -25,8 +25,7 @@ function monogram(company: string): string {
  * `onError` fallback the portrait and the project previews use, so a missing
  * or mistyped file degrades to something deliberate instead of a broken image.
  *
- * Squared rather than round, at the same corner-to-side ratio as the portrait
- * (`rounded-2xl` on 64px) and the link tiles. Most company marks are drawn on
+ * Square, like the portrait and the link tiles. Most company marks are drawn on
  * a square, so a circle crops the corners off them for nothing.
  */
 function Logo({ item }: { item: Experience }) {
@@ -35,7 +34,7 @@ function Logo({ item }: { item: Experience }) {
   if (!item.logo || failed) {
     return (
       <div
-        className="border-smoke bg-ink-soft text-bone/70 tracking-label flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] border text-[11px]"
+        className="border-smoke bg-ink-soft text-bone/70 tracking-label flex h-12 w-12 shrink-0 items-center justify-center border text-[11px]"
         aria-hidden
       >
         {monogram(item.company)}
@@ -48,10 +47,10 @@ function Logo({ item }: { item: Experience }) {
       src={item.logo}
       onError={() => setFailed(true)}
       alt=""
-      width={40}
-      height={40}
+      width={48}
+      height={48}
       aria-hidden
-      className="border-smoke h-10 w-10 shrink-0 rounded-[10px] border object-cover"
+      className="border-smoke h-12 w-12 shrink-0 border object-cover"
     />
   );
 }
@@ -61,7 +60,7 @@ function TechPill({ tech }: { tech: TechRef }) {
   const mark = BRAND_MARKS[tech.slug];
 
   return (
-    <li className="border-smoke bg-ink-soft text-bone/75 tracking-label text-micro flex items-center gap-2 rounded-[10px] border px-2.5 py-1">
+    <li className="border-smoke bg-ink-soft text-bone/75 tracking-label text-micro flex items-center gap-2 border px-2.5 py-1">
       {mark ? (
         <svg
           width="12"
@@ -81,15 +80,15 @@ function TechPill({ tech }: { tech: TechRef }) {
 
 /** Small mono heading over a block inside the card. */
 function BlockLabel({ children }: { children: string }) {
-  return <p className="text-bone/35 tracking-label text-micro mb-3 uppercase">{children}</p>;
+  return <p className="text-bone/60 tracking-body text-micro mb-3">{children}</p>;
 }
 
 function InfoBullet({ point }: { point: InfoPoint }) {
   return (
     <li className="flex gap-3">
-      <span className="bg-acid mt-[9px] h-[3px] w-[3px] shrink-0" aria-hidden />
-      <p className="text-bone/55 tracking-body text-micro">
-        <span className="text-bone/90 pixel-bold">{point.lead}</span>
+      <span className="bg-acid mt-[10px] h-2 w-2 shrink-0" aria-hidden />
+      <p className="text-bone/75 tracking-body text-body">
+        <span className="text-bone">{point.lead}</span>
         {point.rest ? ` ${point.rest}` : null}
       </p>
     </li>
@@ -119,7 +118,7 @@ export function ExperienceCard({
 
   return (
     <motion.article
-      className="border-smoke bg-ink/85 rounded-2xl border p-6 backdrop-blur-sm md:p-7"
+      className="border-rule bg-ink border p-6 md:p-10"
       initial={still ? false : { opacity: 0, y: 16 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, amount: 0.15 }}
@@ -133,13 +132,13 @@ export function ExperienceCard({
         <div className="flex min-w-0 items-center gap-4">
           <Logo item={item} />
           <div className="flex min-w-0 flex-col">
-            <h3 className="text-bone tracking-heading text-body normal-case">
+            <h3 className="text-bone tracking-body text-sub normal-case">
               {item.url ? (
                 <a
                   href={item.url}
                   target="_blank"
                   rel="noreferrer noopener"
-                  className="hover:text-acid focus-ring rounded-[4px] transition-colors"
+                  className="hover:text-acid focus-ring transition-colors"
                 >
                   {item.company}
                   <span aria-hidden> ↗</span>
@@ -149,7 +148,7 @@ export function ExperienceCard({
               )}
             </h3>
             {item.role ? (
-              <p className="text-acid tracking-body text-micro mt-1">{item.role}</p>
+              <p className="text-acid tracking-body text-body">{item.role}</p>
             ) : null}
           </div>
         </div>
@@ -158,17 +157,17 @@ export function ExperienceCard({
             reference. On a phone they sit under the company instead, where a
             second column would leave the title two words wide. */}
         <div className="flex shrink-0 flex-col sm:items-end">
-          <p className="text-bone/50 tracking-label text-micro tabular-nums">
+          <p className="text-bone/75 tracking-body text-micro tabular-nums">
             {item.start} — {item.end}
           </p>
           {item.location ? (
-            <p className="text-bone/30 tracking-label text-micro mt-1">{item.location}</p>
+            <p className="text-bone/60 tracking-body text-micro mt-1">{item.location}</p>
           ) : null}
         </div>
       </div>
 
       {item.summary ? (
-        <p className="text-bone/55 tracking-body text-micro mt-5 max-w-[62ch]">{item.summary}</p>
+        <p className="text-bone/75 tracking-body text-body mt-6 max-w-[62ch]">{item.summary}</p>
       ) : null}
 
       {hasTech ? (
@@ -183,9 +182,8 @@ export function ExperienceCard({
       ) : null}
 
       {hasInfo ? (
-        <div className="border-smoke-soft mt-6 border-t pt-5">
-          <BlockLabel>Info</BlockLabel>
-          <ul className="flex flex-col gap-3">
+        <div className="mt-6">
+          <ul className="flex flex-col gap-5">
             {item.info?.map((point) => (
               <InfoBullet key={point.lead} point={point} />
             ))}

@@ -80,6 +80,8 @@ export default {
         },
         bone: 'rgb(var(--color-bone) / <alpha-value>)',
         edge: 'rgb(var(--color-edge) / <alpha-value>)',
+        // Structural lines: section rules and panel borders.
+        rule: 'rgb(var(--color-rule) / <alpha-value>)',
         smoke: {
           DEFAULT: 'var(--smoke)',
           soft: 'var(--smoke-soft)',
@@ -89,6 +91,10 @@ export default {
       boxShadow: {
         card: '0 40px 120px -40px rgba(200,245,66,0.18), 0 0 0 1px rgba(255,255,255,0.06)',
         'card-inset': 'inset 0 1px 0 rgba(255,255,255,0.07)',
+      },
+      maxWidth: {
+        // The one column. Header, hero and every section share its edges.
+        page: '1088px',
       },
       borderRadius: {
         card: '28px',

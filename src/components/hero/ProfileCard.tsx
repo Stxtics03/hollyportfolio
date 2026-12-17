@@ -57,7 +57,7 @@ function Avatar() {
       alt={PROFILE.avatarAlt}
       width={64}
       height={64}
-      className="border-smoke h-16 w-16 shrink-0 rounded-2xl border object-cover"
+      className="border-smoke h-16 w-16 shrink-0 border object-cover"
     />
   );
 }
@@ -87,7 +87,7 @@ function LocalClock() {
   }, []);
 
   return (
-    <time className="text-bone/30 tracking-label text-micro tabular-nums">
+    <time className="text-bone/60 tracking-body text-micro tabular-nums">
       {formatter.format(now)}
     </time>
   );
@@ -107,88 +107,68 @@ function RotatingQuote({ still }: { still: boolean }) {
   }, [still]);
 
   return (
-    <p className="text-bone/30 tracking-body text-micro max-w-[220px] italic">
+    <p className="text-bone/60 tracking-body text-micro min-h-[40px] max-w-[260px]">
       “{PROFILE.quotes[index]}”
     </p>
   );
 }
 
 /**
- * The about card: portrait, name, handle, headline, and a working terminal.
+ * The opening: who this is, said at full size, and a working terminal.
  *
- * Same card language as the boot screen — flat fill, 1px hairline, inset top
- * highlight, no bevel and no tilt.
+ * Set straight onto the grid rather than inside a card. The terminal is the one
+ * boxed thing here, because it is the one thing you can use.
  */
 export function ProfileCard() {
   const reducedMotion = useReducedMotion();
 
   return (
-    <div
-      className="border-smoke relative overflow-hidden rounded-2xl border p-6 md:p-7"
-      style={{
-        background: 'linear-gradient(180deg, rgb(var(--color-ink-soft)) 0%, rgb(var(--color-ink)) 100%)',
-        boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.05)',
-      }}
-    >
-      {/* Identity left, links right — the corner was empty, and it puts the
-          outbound doors at the top of the card rather than after it. Below
-          `md` they drop under the name, where a side-by-side row would not
-          fit.
-
-          The tiles are centred against the identity block, not hung from its
-          top: the block is one avatar tall (64) and the row is one tile tall
-          (32), so top-aligning left the icons reading 16px high against
-          everything beside them. `SiteShell` derives the margin note's
-          position from the same two measurements. */}
+    <div>
       <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
         <div className="flex items-center gap-4">
           <Avatar />
           <div className="flex min-w-0 flex-col">
             <p className="text-bone tracking-heading text-lead">{PROFILE.name}</p>
-            <p className="text-bone/40 tracking-body text-body">{PROFILE.handle}</p>
+            <p className="text-bone/60 tracking-body text-body">{PROFILE.handle}</p>
           </div>
         </div>
 
         <LinksRow className="shrink-0" />
       </div>
 
-      <p className="text-bone tracking-heading text-lead mt-7 md:text-sub">
+      <h1 className="text-bone text-title md:text-display-sm lg:text-display mt-12 tracking-normal normal-case md:mt-14">
         {PROFILE.headline.before}{' '}
-        <span className="text-acid pixel-bold">{PROFILE.headline.lead}</span>
-        {PROFILE.headline.after}
+        <span className="text-acid lg:block">
+          {PROFILE.headline.lead}
+          <span className="text-bone">{PROFILE.headline.after}</span>
+        </span>
+      </h1>
+
+      <p className="text-bone/75 tracking-body text-body md:text-lead mt-6 max-w-[54ch]">
+        {PROFILE.bio}
       </p>
 
-      <p className="text-bone/60 tracking-body text-body mt-2 max-w-[52ch]">{PROFILE.bio}</p>
-
-      <div className="mt-7">
+      <div className="mt-12 grid grid-cols-1 gap-x-12 gap-y-6 md:grid-cols-[2fr_1fr]">
         <Terminal />
-      </div>
 
-      {/* Footer: a joke on the left, live availability on the right.
-
-          Both columns are 12px/20px type, so they line up line-for-line as
-          long as neither side adds spacing of its own — hence `items-start`
-          and no gap in the right-hand column. With a gap the two stacks were
-          4px out of step, which is exactly the kind of near-miss that reads as
-          sloppy rather than as a deliberate offset. */}
-      <div className="border-smoke-soft mt-6 flex flex-wrap items-start justify-between gap-x-4 gap-y-2 border-t pt-4">
-        <RotatingQuote still={reducedMotion} />
-
-        <div className="flex flex-col items-end">
-          <p className="text-bone/70 tracking-label text-micro flex items-center gap-2">
-            <span className="relative flex h-2 w-2" aria-hidden>
-              {PROFILE.availability.available && !reducedMotion ? (
-                <span className="bg-acid absolute inline-flex h-full w-full animate-ping rounded-full opacity-60" />
-              ) : null}
-              <span
-                className={`relative inline-flex h-2 w-2 rounded-full ${
-                  PROFILE.availability.available ? 'bg-acid' : 'bg-bone/40'
-                }`}
-              />
-            </span>
-            {PROFILE.availability.label}
-          </p>
-          <LocalClock />
+        <div className="flex flex-col justify-between gap-6">
+          <div className="flex flex-col">
+            <p className="text-bone tracking-body text-body flex items-center gap-3">
+              <span className="relative flex h-2 w-2" aria-hidden>
+                {PROFILE.availability.available && !reducedMotion ? (
+                  <span className="bg-acid absolute inline-flex h-full w-full animate-ping opacity-60" />
+                ) : null}
+                <span
+                  className={`relative inline-flex h-2 w-2 ${
+                    PROFILE.availability.available ? 'bg-acid' : 'bg-bone/40'
+                  }`}
+                />
+              </span>
+              {PROFILE.availability.label}
+            </p>
+            <LocalClock />
+          </div>
+          <RotatingQuote still={reducedMotion} />
         </div>
       </div>
     </div>

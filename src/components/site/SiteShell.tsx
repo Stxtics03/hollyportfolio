@@ -4,8 +4,9 @@ import { DotField } from './DotField';
 import { Header } from '../layout/Header';
 import { Section } from '../layout/Section';
 import { ProfileCard } from '../hero/ProfileCard';
-import { ProjectGrid } from '../projects/ProjectGrid';
+import { ProjectList } from '../projects/ProjectList';
 import { ExperienceList } from '../experience/ExperienceList';
+import { Contact } from '../contact/Contact';
 import { TechMarquee } from '../stack/TechMarquee';
 import { TreeField } from '../tree/TreeField';
 import { SECTIONS } from '../../data/site';
@@ -14,18 +15,12 @@ import { useReducedMotion } from '../../hooks/useReducedMotion';
 /**
  * Every tunable in the site shell, the same way `BOOT_CONFIG` works for the
  * loader. Nothing below hardcodes a measurement.
- *
- * STAGE 1 of 8: column, section + divider primitives, header, scaffolding.
- * Still to come: theme toggle, hero, tech marquee, pixel tree, playlist and
- * timeline, the responsive/a11y pass, and the optional cursor cat.
  */
 export const SITE_CONFIG = {
-  /** The spine. Everything lives in this column; only dividers break out. */
-  columnWidth: 640,
   /** Vertical rhythm between blocks, px. */
-  sectionGap: 72,
+  sectionGap: 88,
   /**
-   * The heatmap tree and its grid field, behind the work sections. Ported
+   * The heatmap tree and its grid field, behind experience and contact. Ported
    * from Lakshya Kumar's portfolio with permission — see `components/tree/`.
    * The tree samples a silhouette into an 8px grid and grows outward from the
    * root; the grid fills the rest of the field with "empty" cells that
@@ -94,8 +89,7 @@ export const SITE_CONFIG = {
   marquee: {
     topSeconds: 40,
     bottomSeconds: 48,
-    /** Narrower container, so the fades come in tighter. */
-    fade: 48,
+    fade: 72,
   },
   /** The section divider: a measurement scale. See `ScaleDivider`. */
   scale: {
@@ -105,10 +99,10 @@ export const SITE_CONFIG = {
     minorHeight: 5,
     majorHeight: 13,
     weight: 1,
-    /** Low-contrast on purpose — the band is a rule, not an element. */
-    color: 'rgba(255,255,255,0.14)',
-    majorColor: 'rgba(255,255,255,0.26)',
-    railColor: 'rgba(255,255,255,0.07)',
+    /** Through the palette, so the band survives light mode. Low-contrast on purpose — the band is a rule, not an element. */
+    color: 'rgb(var(--color-bone) / 0.2)',
+    majorColor: 'rgb(var(--color-bone) / 0.36)',
+    railColor: 'rgb(var(--color-bone) / 0.1)',
     /**
      * One period — five ticks — every 4s. Slow enough that the band still
      * reads as a rule; fast enough to be obviously alive if you look at it.
@@ -129,30 +123,22 @@ export function SiteShell() {
     <div id="top" className="bg-ink min-h-[100dvh] w-full">
       <Header />
 
-      {/* The bottom padding lives on the tree's wrapper, not here — see the
-          note there. `main` padding would sit outside it and unpin the tree. */}
       <main className="pt-14">
-        {/* Everything down to the end of the stack sits on the dot field. The
-            field itself is pinned to the viewport; this wrapper is the extent
-            it is masked to, so the lattice holds still under these sections
-            and then dissolves at the divider below the stack instead of
-            following the reader down the rest of the page. The divider lands
-            inside that fade, which keeps the two from reading as a seam
-            stacked on a seam. */}
+        {/* First half: who, what was built, and with what. It sits on the dot
+            field, which is pinned to the viewport and masked to this wrapper,
+            so the lattice holds still under these sections and dissolves at the
+            divider after the stack. */}
         <div ref={dotRegion} className="relative">
           <DotField tuning={SITE_CONFIG.dots} region={dotRegion} className="z-0" />
 
           <div className="relative z-10">
-            <div style={{ height: SITE_CONFIG.sectionGap }} />
-
-            <Section
-              id={SECTIONS.about.id}
-              label={SECTIONS.about.label}
-              marker={SECTIONS.about.marker}
-              still={reducedMotion}
+            <section
+              id="about"
+              aria-label="About"
+              className="max-w-page mx-auto w-full px-6 pt-12 md:pt-16"
             >
               <ProfileCard />
-            </Section>
+            </section>
 
             {/* The two bands run opposite ways and pulse out of step — same rule,
                 drawn twice, but never the same frame twice. */}
@@ -160,9 +146,19 @@ export function SiteShell() {
               <ScaleDivider tuning={SITE_CONFIG.scale} flow="right" delay={0} />
             </div>
 
-            {/* Inside the column, not full-bleed: the rows belong to the same
-                spine as everything else, and edge-to-edge they read as a separate
-                band bolted onto the page. */}
+            <Section
+              id={SECTIONS.projects.id}
+              label={SECTIONS.projects.label}
+              marker={SECTIONS.projects.marker}
+              still={reducedMotion}
+              bleed={<ProjectList still={reducedMotion} />}
+            />
+
+            <div style={{ height: SITE_CONFIG.sectionGap }} />
+
+            {/* After the work, not before it: a list of tools means more once
+                you have seen them used. It is also the breather between the two
+                dense halves of the page. */}
             <Section
               id={SECTIONS.stack.id}
               label={SECTIONS.stack.label}
@@ -178,48 +174,39 @@ export function SiteShell() {
           </div>
         </div>
 
-        {/* The tree lives behind these two sections. It sticks to the viewport
-            while they scroll past, so it grows in place rather than sliding
-            up out of frame. STAGE 6 replaces the placeholders with the
-            playlist and timeline, on translucent cards so it reads through.
+        {/* Second half: the tree. It sticks to the viewport while these sections
+            scroll past, so it grows in place rather than sliding out of frame.
 
-            This wrapper has to run to the very bottom of the page, and that is
-            what the trailing space below is doing inside it rather than after
-            it. A sticky element only stays pinned while its container is still
-            passing the viewport: give the container less height than the page
-            has scroll left, and the tree comes unpinned and slides up for the
-            last screenful — which is the one thing this layout is trying not
-            to do. Anything added below the sections belongs in here too. */}
-        <div className="relative pb-32">
+            This wrapper has to run to the very bottom of the page. A sticky
+            element only stays pinned while its container is still passing the
+            viewport: end the container early and the tree comes unpinned for the
+            last screenful. Anything added below belongs in here too. */}
+        <div className="relative pb-24">
           <TreeField tuning={SITE_CONFIG.tree} className="z-0" />
 
           <div className="relative z-10">
             <Section
-              id={SECTIONS.projects.id}
-              label={SECTIONS.projects.label}
-              marker={SECTIONS.projects.marker}
-              still={reducedMotion}
-            >
-              <ProjectGrid still={reducedMotion} />
-            </Section>
-
-            <div style={gap} />
-
-            <Section
               id={SECTIONS.experience.id}
               label={SECTIONS.experience.label}
               marker={SECTIONS.experience.marker}
+              plate
               still={reducedMotion}
             >
               <ExperienceList still={reducedMotion} />
             </Section>
-          </div>
 
-          {/* No closing divider here on purpose: it cut straight across the
-              tree's grid field, which reads as a seam through the artwork
-              rather than as a rule between sections. The field itself is the
-              end of the page. */}
-          <div style={{ height: SITE_CONFIG.sectionGap }} />
+            <div style={{ height: SITE_CONFIG.sectionGap * 2 }} />
+
+            <Section
+              id={SECTIONS.contact.id}
+              label={SECTIONS.contact.label}
+              marker={SECTIONS.contact.marker}
+              plate
+              still={reducedMotion}
+            >
+              <Contact />
+            </Section>
+          </div>
         </div>
       </main>
     </div>

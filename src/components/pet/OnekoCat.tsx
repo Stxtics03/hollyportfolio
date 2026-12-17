@@ -104,8 +104,8 @@ const REST_DISTANCE = 48;
 const HOME_REST = 4;
 /** Closest the cat comes to a viewport edge. */
 const EDGE_MARGIN = 16;
-/** Below this width it starts on the right, clear of the header's links. */
-const MOBILE_WIDTH = 768;
+/** Without a home, how far in from the bottom-right corner it starts. */
+const CORNER_INSET = 48;
 /**
  * How long the pointer must sit still before the cat gives up on it and walks
  * home. Long enough that reading a paragraph does not send it away, short
@@ -121,13 +121,21 @@ const HOME_AFTER_MS = 7000;
 const HOME = { x: 50, y: 33 } as const;
 /**
  * Below this the page has no left margin to spare — the column fills the
- * screen and the cat would sit on top of the copy. Matches Tailwind's `lg`.
+ * screen and the cat would sit on top of the wordmark. The column is 1088px,
+ * so this leaves 64px of margin each side for a 32px cat.
  */
-const HOME_MIN_WIDTH = 1024;
+const HOME_MIN_WIDTH = 1216;
 
 /** True when there is room in the margin for the cat to go home to. */
 function hasHome(): boolean {
   return typeof window !== 'undefined' && window.innerWidth >= HOME_MIN_WIDTH;
+}
+
+/** Where the cat starts, and returns to when it has a home. */
+function restingSpot(): { x: number; y: number } {
+  return hasHome()
+    ? { ...HOME }
+    : { x: window.innerWidth - CORNER_INSET, y: window.innerHeight - CORNER_INSET };
 }
 
 export function OnekoCat() {
@@ -145,9 +153,9 @@ export function OnekoCat() {
 
     // Starts at home when there is room for one, so the first thing you see is
     // a cat at rest rather than a sprite parked in the corner.
-    let home = hasHome() ? { ...HOME } : { x: 32, y: 32 };
-    let nekoX = hasHome() ? home.x : window.innerWidth <= MOBILE_WIDTH ? window.innerWidth - 64 : 32;
-    let nekoY = hasHome() ? home.y : 32;
+    let home = restingSpot();
+    let nekoX = home.x;
+    let nekoY = home.y;
     // Starts under its own feet, so it holds still until the pointer moves.
     let mouseX = nekoX;
     let mouseY = nekoY;
@@ -282,9 +290,8 @@ export function OnekoCat() {
     };
 
     const onResize = () => {
-      // There is only room for a home from `lg`, so crossing that width
-      // changes where home is — or whether there is one.
-      home = hasHome() ? { ...HOME } : { x: 32, y: 32 };
+      // Crossing `HOME_MIN_WIDTH` changes where home is, or whether there is one.
+      home = restingSpot();
       // Keep it on screen when the window shrinks under it.
       nekoX = Math.min(Math.max(EDGE_MARGIN, nekoX), window.innerWidth - EDGE_MARGIN);
       nekoY = Math.min(Math.max(EDGE_MARGIN, nekoY), window.innerHeight - EDGE_MARGIN);
