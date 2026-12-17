@@ -1,5 +1,3 @@
-import { POSTS } from './posts';
-
 /**
  * Everything the shell says out loud. No copy is hardcoded inside components —
  * edit the site's words here.
@@ -24,9 +22,7 @@ export const NAV_LINKS: NavLink[] = [
   { label: 'Projects', href: '#projects' },
   { label: 'Stack', href: '#stack', wideOnly: true },
   { label: 'Experience', href: '#experience', wideOnly: true },
-  // Appears by itself with the first entry in `data/posts.ts`. Until then the
-  // link only led to an apology.
-  ...(POSTS.length > 0 ? [{ label: 'Blog', href: '/blog', isRoute: true }] : []),
+  { label: 'Blog', href: '#blog', wideOnly: true },
   { label: 'Contact', href: '#contact' },
 ];
 
@@ -43,11 +39,11 @@ export type SectionMeta = {
   marker: string;
 };
 
-/** Blog lives on its own route, so it is not a section of the home page. */
 export const SECTIONS = {
   stack: { id: 'stack', label: 'tech stack', marker: '*' },
   projects: { id: 'projects', label: 'projects', marker: '*' },
   experience: { id: 'experience', label: 'experience', marker: '*' },
+  blog: { id: 'blog', label: 'blog', marker: '*' },
   contact: { id: 'contact', label: 'contact', marker: '*' },
 } as const satisfies Record<string, SectionMeta>;
 
@@ -61,8 +57,7 @@ export const CONTACT = {
 export const BLOG_META = {
   label: 'blog',
   marker: '*',
-  title: 'Writing',
   intro: 'Notes on infrastructure, backend work, and whatever broke recently.',
   /** Shown when there are no posts yet. */
-  empty: 'Nothing published yet. The first post is being written.',
+  empty: 'No posts yet. The first one is being written.',
 } as const;

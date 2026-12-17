@@ -20,7 +20,9 @@ const SECTION_IDS = NAV_LINKS.filter((link) => !link.isRoute)
 export function Header() {
   const [scrolled, setScrolled] = useState(false);
   const { pathname } = useLocation();
-  const active = useActiveSection(pathname === '/blog' ? '' : SECTION_IDS);
+  const inBlog = pathname.startsWith('/blog');
+  const section = useActiveSection(inBlog ? '' : SECTION_IDS);
+  const active = inBlog ? 'blog' : section;
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 8);
@@ -38,12 +40,13 @@ export function Header() {
       <div className="max-w-page mx-auto flex h-14 w-full items-center justify-between gap-3 px-6">
         <Link
           to="/"
-          className="text-bone tracking-body text-micro focus-ring sm:tracking-label uppercase"
+          // Solid, like the type in the hero, so the dot field stays behind it.
+          className="bg-ink text-bone tracking-body text-micro focus-ring sm:tracking-label -mx-2 px-2 uppercase"
         >
           {WORDMARK}
         </Link>
 
-        <nav aria-label="Main" className="flex items-center gap-2 sm:gap-4">
+        <nav aria-label="Main" className="bg-ink flex items-center gap-2 sm:gap-4">
           <ul className="flex items-center sm:gap-1">
             {NAV_LINKS.map((link) => {
               const current = link.isRoute
@@ -55,7 +58,7 @@ export function Header() {
                   <Link
                     to={link.isRoute ? link.href : { pathname: '/', hash: link.href }}
                     aria-current={current ? (link.isRoute ? 'page' : 'true') : undefined}
-                    className={`tracking-body text-micro focus-ring block px-2 py-1 uppercase ${
+                    className={`tracking-body text-micro focus-ring block px-2 py-1 uppercase max-[359px]:px-1 ${
                       current ? 'bg-bone text-ink' : 'text-bone/75 hover:bg-acid hover:text-ink'
                     }`}
                   >

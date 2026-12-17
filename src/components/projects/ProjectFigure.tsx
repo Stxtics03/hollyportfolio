@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { createRng } from '../../lib/rng';
-import type { FigureKind } from '../../data/projects';
+import { HANDSHAKES, type FigureKind } from '../../data/projects';
 
 /**
  * The drawings beside the projects.
@@ -154,47 +154,48 @@ function Sweeps({ shown, still }: DrawingProps) {
   );
 }
 
-/** Redacted statement rows — date, description, amount — lit as they're sorted. */
-function Statement({ shown, still }: DrawingProps) {
-  const rows = useMemo(() => {
-    const rng = createRng(14);
-    return Array.from({ length: 8 }, () => ({
-      description: 70 + Math.round(rng() * 11) * 10,
-      amount: 20 + Math.round(rng() * 3) * 10,
-      sorted: rng() > 0.35,
-    }));
-  }, []);
-  const width = 300;
+/**
+ * The probe results themselves. HTML rather than SVG, because the version
+ * numbers are the content: they have to stay readable, and wrap, on a phone.
+ */
+function Handshakes({ shown, still }: DrawingProps) {
+  let order = 0;
 
   return (
-    <Frame width={width} height={rows.length * PITCH + 18}>
-      <rect
-        x={0.5}
-        y={0.5}
-        width={width - 1}
-        height={rows.length * PITCH + 17}
-        fill="none"
-        style={{ stroke: BONE, opacity: 0.4 }}
-      />
-      {rows.map((row, index) => {
-        const lit = row.sorted && shown;
-        const style = {
-          fill: lit ? ACID : BONE,
-          opacity: lit ? 1 : 0.24,
-          transition: still
-            ? undefined
-            : `fill 100ms linear ${400 + index * 110}ms, opacity 100ms linear ${400 + index * 110}ms`,
-        };
-        const y = 11 + index * PITCH;
-        return (
-          <g key={index}>
-            <rect x={10} y={y} width={30} height={7} style={style} />
-            <rect x={50} y={y} width={row.description} height={7} style={style} />
-            <rect x={width - 10 - row.amount} y={y} width={row.amount} height={7} style={style} />
-          </g>
-        );
-      })}
-    </Frame>
+    <dl className="border-rule m-0 flex flex-col border-t">
+      {HANDSHAKES.map(({ product, versions }) => (
+        <div key={product} className="border-rule flex gap-3 border-b py-2">
+          <dt className="text-bone tracking-body text-micro w-[72px] shrink-0 py-0.5">
+            {product}
+          </dt>
+          <dd className="m-0 flex flex-wrap gap-1.5">
+            {versions.map(([version, passed]) => {
+              const delay = 300 + order++ * 60;
+              return (
+                <span
+                  key={version}
+                  className={`text-micro border px-1.5 py-px tracking-normal ${
+                    passed && shown
+                      ? 'border-acid bg-acid text-ink'
+                      : 'border-rule text-bone/75'
+                  }`}
+                  style={{
+                    transition: still
+                      ? undefined
+                      : ['background-color', 'border-color', 'color']
+                          .map((property) => `${property} 80ms linear ${delay}ms`)
+                          .join(', '),
+                  }}
+                >
+                  {version}
+                  <span className="sr-only">{passed ? ' passed' : ' failed'}</span>
+                </span>
+              );
+            })}
+          </dd>
+        </div>
+      ))}
+    </dl>
   );
 }
 
@@ -202,7 +203,7 @@ const DRAWINGS: Record<FigureKind, (props: DrawingProps) => JSX.Element> = {
   compression: Compression,
   'error-scale': ErrorScale,
   sweeps: Sweeps,
-  statement: Statement,
+  handshakes: Handshakes,
 };
 
 export function ProjectFigure({ kind, ...props }: DrawingProps & { kind: FigureKind }) {

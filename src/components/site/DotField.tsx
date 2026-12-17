@@ -4,11 +4,19 @@ import { useReducedMotion } from '../../hooks/useReducedMotion';
 /**
  * The dot field behind the top of the page.
  *
- * A lattice of dots on faint ruled lines — graph paper, essentially — that
- * lights up under the cursor: dots inside the pointer's radius swell and take
- * the site's accent, everything outside stays a resting grey. It gives the
- * first screenful a ground to sit on without competing with the type, and it
- * answers the pointer, which is the one thing a static background cannot do.
+ * A lattice of square pixels on faint ruled lines — graph paper, essentially —
+ * that lights up under the cursor. It gives the first screenful a ground to sit
+ * on, and it answers the pointer, which is the one thing a static background
+ * cannot do.
+ *
+ * The light comes up in whole steps, not a smooth falloff: every other surface
+ * here is a bitmap, and soft round dots fading through slate read as a smudge
+ * on it. The accent is never mixed with the resting grey, for the same reason —
+ * halfway between the two is mud.
+ *
+ * Content never sits directly on the lattice. Whatever is laid over it brings
+ * its own solid ground (see `SiteShell`), so no dot shows through a letter or
+ * a drawing.
  *
  * The lattice is pinned to the viewport, not to the page: the layer is
  * `fixed`, so the dots hold still and the sections scroll over them. That is
@@ -38,10 +46,13 @@ import { useReducedMotion } from '../../hooks/useReducedMotion';
 export type DotFieldTuning = {
   /** Distance between dot centres, px. */
   cell: number;
-  /** Resting dot radius, px. */
+  /** Side of a resting dot, px. */
   dot: number;
-  /** Dot radius directly under the cursor, px. */
-  dotLit: number;
+  /**
+   * The light, outermost step first: side of the square in px, and its opacity.
+   * Each step covers an equal share of `radius`.
+   */
+  steps: readonly { size: number; alpha: number }[];
   /** A ruled line every N cells. */
   rule: number;
   /** How far the cursor's light reaches, px. */
@@ -79,11 +90,6 @@ function readTriplet(styles: CSSStyleDeclaration, name: string): [number, number
   return [parts[0], parts[1], parts[2]];
 }
 
-function smoothstep(x: number): number {
-  const t = Math.max(0, Math.min(1, x));
-  return t * t * (3 - 2 * t);
-}
-
 export function DotField({ tuning, region, className = '' }: DotFieldProps) {
   const layerRef = useRef<HTMLDivElement>(null);
   const latticeRef = useRef<HTMLCanvasElement>(null);
@@ -100,8 +106,7 @@ export function DotField({ tuning, region, className = '' }: DotFieldProps) {
     const lightCtx = light.getContext('2d');
     if (!latticeCtx || !lightCtx) return;
 
-    const { cell, dot, dotLit, rule, radius, ease, dotAlpha, ruleAlpha, fade, topBleed } =
-      tuning;
+    const { cell, dot, steps, rule, radius, ease, dotAlpha, ruleAlpha, fade, topBleed } = tuning;
 
     let width = 0;
     let height = 0;
@@ -164,8 +169,7 @@ export function DotField({ tuning, region, className = '' }: DotFieldProps) {
         const y = row * cell;
         for (let col = 0; col <= cols; col += 1) {
           const x = col * cell;
-          latticeCtx.moveTo(x + dot, y);
-          latticeCtx.arc(x, y, dot, 0, Math.PI * 2);
+          latticeCtx.rect(x - dot / 2, y - dot / 2, dot, dot);
         }
       }
       latticeCtx.fill();
@@ -229,6 +233,8 @@ export function DotField({ tuning, region, className = '' }: DotFieldProps) {
       lightCtx.clearRect(0, 0, width, height);
       if (strength <= 0.001) return;
 
+      lightCtx.fillStyle = `rgb(${acid[0]}, ${acid[1]}, ${acid[2]})`;
+
       const minCol = Math.max(0, Math.floor((pointerX - radius) / cell));
       const maxCol = Math.min(cols, Math.ceil((pointerX + radius) / cell));
       const minRow = Math.max(0, Math.floor((pointerY - radius) / cell));
@@ -238,24 +244,19 @@ export function DotField({ tuning, region, className = '' }: DotFieldProps) {
         const y = row * cell;
         for (let col = minCol; col <= maxCol; col += 1) {
           const x = col * cell;
-          const proximity =
-            smoothstep(1 - Math.hypot(x - pointerX, y - pointerY) / radius) * strength;
-          if (proximity <= 0.01) continue;
+          // `strength` scales the reach, so the light opens outward from the
+          // pointer and closes back into it instead of cross-fading.
+          const reach = radius * strength;
+          const distance = Math.hypot(x - pointerX, y - pointerY);
+          if (distance >= reach) continue;
 
-          // Colour and size travel together — the dot warms towards the accent
-          // as it swells, which is what makes the light read as one thing
-          // rather than as a tint laid over a size change.
-          const r = Math.round(bone[0] + (acid[0] - bone[0]) * proximity);
-          const g = Math.round(bone[1] + (acid[1] - bone[1]) * proximity);
-          const b = Math.round(bone[2] + (acid[2] - bone[2]) * proximity);
-          const alpha = dotAlpha + (0.95 - dotAlpha) * proximity;
-
-          lightCtx.fillStyle = `rgba(${r}, ${g}, ${b}, ${alpha})`;
-          lightCtx.beginPath();
-          lightCtx.arc(x, y, dot + (dotLit - dot) * proximity, 0, Math.PI * 2);
-          lightCtx.fill();
+          const step =
+            steps[Math.min(steps.length - 1, Math.floor((1 - distance / reach) * steps.length))];
+          lightCtx.globalAlpha = step.alpha;
+          lightCtx.fillRect(x - step.size / 2, y - step.size / 2, step.size, step.size);
         }
       }
+      lightCtx.globalAlpha = 1;
     };
 
     const tick = () => {

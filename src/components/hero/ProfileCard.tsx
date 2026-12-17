@@ -55,9 +55,12 @@ function Avatar() {
       src={failed ? fallback : PROFILE.avatar}
       onError={() => setFailed(true)}
       alt={PROFILE.avatarAlt}
-      width={64}
-      height={64}
-      className="border-smoke h-16 w-16 shrink-0 border object-cover"
+      width={128}
+      height={128}
+      // A photo, not pixel art: the site-wide nearest-neighbour scaling would
+      // chew its edges. The generated fallback is pixel art, so it keeps it.
+      style={failed ? undefined : { imageRendering: 'auto' }}
+      className="border-rule h-24 w-24 shrink-0 rounded-3xl border object-cover md:h-32 md:w-32"
     />
   );
 }
@@ -107,17 +110,22 @@ function RotatingQuote({ still }: { still: boolean }) {
   }, [still]);
 
   return (
-    <p className="text-bone/60 tracking-body text-micro min-h-[40px] max-w-[260px]">
+    <p className="bg-ink text-bone/60 tracking-body text-micro -mx-3 min-h-[40px] w-fit max-w-[284px] px-3">
       “{PROFILE.quotes[index]}”
     </p>
   );
 }
 
+/** Solid ground under a block of type. Pulled out so the text stays aligned. */
+const PLATE = 'bg-ink -mx-3 w-fit px-3';
+
 /**
  * The opening: who this is, said at full size, and a working terminal.
  *
- * Set straight onto the grid rather than inside a card. The terminal is the one
- * boxed thing here, because it is the one thing you can use.
+ * Set onto the grid rather than inside a card. The terminal is the one boxed
+ * thing here, because it is the one thing you can use. Each block of type sits
+ * on a plate of the page colour, so the dot field runs around the words and
+ * never through them.
  */
 export function ProfileCard() {
   const reducedMotion = useReducedMotion();
@@ -125,18 +133,20 @@ export function ProfileCard() {
   return (
     <div>
       <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
-        <div className="flex items-center gap-4">
+        <div className={`${PLATE} flex items-center gap-5 md:gap-7`}>
           <Avatar />
           <div className="flex min-w-0 flex-col">
-            <p className="text-bone tracking-heading text-lead">{PROFILE.name}</p>
-            <p className="text-bone/60 tracking-body text-body">{PROFILE.handle}</p>
+            <p className="text-bone text-title max-[359px]:text-sub md:text-display-sm tracking-normal">{PROFILE.name}</p>
+            <p className="text-bone/60 tracking-body text-body md:text-lead md:mt-1">{PROFILE.handle}</p>
           </div>
         </div>
 
         <LinksRow className="shrink-0" />
       </div>
 
-      <h1 className="text-bone text-title md:text-display-sm lg:text-display mt-12 tracking-normal normal-case md:mt-14">
+      <h1
+        className={`${PLATE} text-bone text-title md:text-display-sm lg:text-display mt-10 pt-2 pb-3 tracking-normal normal-case md:mt-12`}
+      >
         {PROFILE.headline.before}{' '}
         <span className="text-acid lg:block">
           {PROFILE.headline.lead}
@@ -144,7 +154,7 @@ export function ProfileCard() {
         </span>
       </h1>
 
-      <p className="text-bone/75 tracking-body text-body md:text-lead mt-6 max-w-[54ch]">
+      <p className={`${PLATE} text-bone/75 tracking-body text-body md:text-lead pt-3 pb-2 max-w-[54ch]`}>
         {PROFILE.bio}
       </p>
 
@@ -152,7 +162,7 @@ export function ProfileCard() {
         <Terminal />
 
         <div className="flex flex-col justify-between gap-6">
-          <div className="flex flex-col">
+          <div className={`${PLATE} flex flex-col`}>
             <p className="text-bone tracking-body text-body flex items-center gap-3">
               <span className="relative flex h-2 w-2" aria-hidden>
                 {PROFILE.availability.available && !reducedMotion ? (

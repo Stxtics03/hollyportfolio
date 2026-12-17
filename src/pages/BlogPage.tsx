@@ -1,103 +1,37 @@
 import { Link } from 'react-router-dom';
 import { Header } from '../components/layout/Header';
-import { SITE_CONFIG } from '../components/site/SiteShell';
+import { PostList } from '../components/blog/PostList';
 import { BLOG_META } from '../data/site';
 import { POSTS } from '../data/posts';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 
-const DATE_FORMAT = new Intl.DateTimeFormat('en-GB', {
-  day: '2-digit',
-  month: 'short',
-  year: 'numeric',
-});
-
-/**
- * The blog index, on its own route.
- *
- * Same column as the home page, so moving between
- * the two reads as one site rather than two. No divider here on purpose: the
- * home page earns its rules by having sections to separate, while this page is
- * a masthead and a list, and a full-bleed band across the middle of two
- * paragraphs is a rule between nothing and nothing.
- *
- * Post bodies aren't built yet; this lists what's in `data/posts.ts`, and
- * falls back to `BLOG_META.empty` while that is bare.
- */
+/** Every post, on its own route. The posts come from `src/content/blog/`. */
 export function BlogPage() {
+  useDocumentTitle('Blog | Shrestha Chandra');
+
   return (
     <div id="top" className="bg-ink min-h-[100dvh] w-full">
       <Header />
 
-      <main className="pt-14 pb-32">
-        <div style={{ height: SITE_CONFIG.sectionGap }} />
+      <main className="max-w-page mx-auto w-full px-6 pt-32 pb-32">
+        <h1 className="text-bone tracking-heading text-title md:text-display-sm flex items-baseline gap-4">
+          <span className="text-acid" aria-hidden>
+            {BLOG_META.marker}
+          </span>
+          {BLOG_META.label}
+        </h1>
+        <p className="text-bone/75 tracking-body text-body mt-4 max-w-[54ch]">{BLOG_META.intro}</p>
 
-        <div className="mx-auto w-full max-w-page px-6">
-          <p className="tracking-heading text-sub mb-8 flex items-center gap-3">
-            <span className="text-acid" aria-hidden>
-              {BLOG_META.marker}
-            </span>
-            {/* Stated rather than inherited: this label sits in a `p`, not a
-                heading, so the base rule that uppercases headings — and that
-                the home page's section labels rely on — never reaches it. */}
-            <span className="text-bone/70 uppercase">{BLOG_META.label}</span>
-          </p>
-
-          <h1 className="text-bone tracking-heading text-title mb-4">{BLOG_META.title}</h1>
-          <p className="text-bone/60 tracking-body text-body max-w-[520px]">{BLOG_META.intro}</p>
+        <div className="border-rule mt-12 max-w-[720px] border">
+          <PostList posts={POSTS} />
         </div>
 
-        <div style={{ height: SITE_CONFIG.sectionGap }} />
-
-        <div className="mx-auto w-full max-w-page px-6">
-          {POSTS.length === 0 ? (
-            <p className="text-bone/75 tracking-body text-body">{BLOG_META.empty}</p>
-          ) : (
-            <ul className="flex flex-col">
-              {POSTS.map((post, index) => (
-                <li key={post.slug}>
-                  <article className="border-rule flex flex-col gap-2 border-b py-6">
-                    <div className="flex items-baseline gap-4">
-                      <span className="text-bone/60 tracking-label text-micro tabular-nums">
-                        {String(index + 1).padStart(2, '0')}
-                      </span>
-                      <h2 className="text-bone tracking-heading text-lead flex-1 normal-case">
-                        {post.title}
-                      </h2>
-                      <span className="text-bone/60 tracking-label text-micro shrink-0 tabular-nums">
-                        {post.readingMinutes} min
-                      </span>
-                    </div>
-
-                    <p className="text-bone/60 tracking-body text-body pl-10">{post.summary}</p>
-
-                    <div className="flex flex-wrap items-center gap-3 pl-10">
-                      <time
-                        dateTime={post.date}
-                        className="text-bone/60 tracking-label text-micro uppercase"
-                      >
-                        {DATE_FORMAT.format(new Date(post.date))}
-                      </time>
-                      {post.tags.map((tag) => (
-                        <span
-                          key={tag}
-                          className="border-rule text-bone/60 tracking-label text-micro border px-2 py-[2px] uppercase"
-                        >
-                          {tag}
-                        </span>
-                      ))}
-                    </div>
-                  </article>
-                </li>
-              ))}
-            </ul>
-          )}
-
-          <Link
-            to="/"
-            className="text-bone/75 hover:text-acid tracking-label text-micro focus-ring mt-12 inline-block uppercase transition-colors"
-          >
-            ← Back to index
-          </Link>
-        </div>
+        <Link
+          to="/"
+          className="text-bone/75 hover:bg-acid hover:text-ink focus-ring tracking-body text-micro -mx-2 mt-12 inline-block px-2 py-1 uppercase"
+        >
+          <span aria-hidden>←</span> Home
+        </Link>
       </main>
     </div>
   );

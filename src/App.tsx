@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { Suspense, lazy, useCallback, useState } from 'react';
 import { Route, Routes, useLocation } from 'react-router-dom';
 import { BootSequence } from './components/boot/BootSequence';
 import { SiteShell } from './components/site/SiteShell';
@@ -6,6 +6,9 @@ import { BlogPage } from './pages/BlogPage';
 import { ScrollManager } from './components/layout/ScrollManager';
 import { OnekoCat } from './components/pet/OnekoCat';
 import { toExitPhase, type ExitPhase } from './lib/exitPhase';
+
+/** Split out so the Markdown renderer only loads for someone reading a post. */
+const PostPage = lazy(() => import('./pages/PostPage'));
 
 export default function App() {
   const params = new URLSearchParams(window.location.search);
@@ -36,6 +39,14 @@ export default function App() {
       <Routes>
         <Route path="/" element={<SiteShell />} />
         <Route path="/blog" element={<BlogPage />} />
+        <Route
+          path="/blog/:slug"
+          element={
+            <Suspense fallback={<div className="bg-ink min-h-[100dvh]" />}>
+              <PostPage />
+            </Suspense>
+          }
+        />
         {/* Anything else falls back to the index rather than a dead end. */}
         <Route path="*" element={<SiteShell />} />
       </Routes>

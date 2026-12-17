@@ -6,6 +6,7 @@ import { Section } from '../layout/Section';
 import { ProfileCard } from '../hero/ProfileCard';
 import { ProjectList } from '../projects/ProjectList';
 import { ExperienceList } from '../experience/ExperienceList';
+import { BlogSection } from '../blog/BlogSection';
 import { Contact } from '../contact/Contact';
 import { TechMarquee } from '../stack/TechMarquee';
 import { TreeField } from '../tree/TreeField';
@@ -70,11 +71,17 @@ export const SITE_CONFIG = {
   dots: {
     /** Coarser than the pond grid's 8px, so the two never read as one surface. */
     cell: 24,
-    dot: 1.3,
-    dotLit: 2.6,
+    /** Even sizes only, so each square centres on whole pixels. */
+    dot: 2,
+    steps: [
+      { size: 2, alpha: 0.55 },
+      { size: 4, alpha: 0.7 },
+      { size: 4, alpha: 1 },
+      { size: 6, alpha: 1 },
+    ],
     /** A ruled line every fourth dot — graph paper, not squared paper. */
     rule: 4,
-    radius: 190,
+    radius: 132,
     ease: 0.12,
     /** Both low enough that body copy always wins over the ground. */
     dotAlpha: 0.16,
@@ -117,7 +124,6 @@ export function SiteShell() {
   const reducedMotion = useReducedMotion();
   /** The stretch the dot field is allowed to cover — see `DotField`. */
   const dotRegion = useRef<HTMLDivElement>(null);
-  const gap = { marginTop: SITE_CONFIG.sectionGap, marginBottom: SITE_CONFIG.sectionGap };
 
   return (
     <div id="top" className="bg-ink min-h-[100dvh] w-full">
@@ -142,33 +148,44 @@ export function SiteShell() {
 
             {/* The two bands run opposite ways and pulse out of step — same rule,
                 drawn twice, but never the same frame twice. */}
-            <div style={gap}>
+            <div style={{ marginTop: SITE_CONFIG.sectionGap }}>
               <ScaleDivider tuning={SITE_CONFIG.scale} flow="right" delay={0} />
             </div>
 
-            <Section
-              id={SECTIONS.projects.id}
-              label={SECTIONS.projects.label}
-              marker={SECTIONS.projects.marker}
-              still={reducedMotion}
-              bleed={<ProjectList still={reducedMotion} />}
-            />
+            {/* From here the column is solid and the dot field plays in the
+                margins either side of it. The drawings are made of small marks
+                themselves, and over live dots neither could be read. */}
+            <div className="relative" style={{ paddingBlock: SITE_CONFIG.sectionGap }}>
+              <div
+                aria-hidden
+                className="bg-ink border-rule max-w-page absolute inset-0 mx-auto min-[1152px]:border-x"
+              />
+              <div className="relative">
+                <Section
+                  id={SECTIONS.projects.id}
+                  label={SECTIONS.projects.label}
+                  marker={SECTIONS.projects.marker}
+                  still={reducedMotion}
+                  bleed={<ProjectList still={reducedMotion} />}
+                />
 
-            <div style={{ height: SITE_CONFIG.sectionGap }} />
+                <div style={{ height: SITE_CONFIG.sectionGap }} />
 
-            {/* After the work, not before it: a list of tools means more once
-                you have seen them used. It is also the breather between the two
-                dense halves of the page. */}
-            <Section
-              id={SECTIONS.stack.id}
-              label={SECTIONS.stack.label}
-              marker={SECTIONS.stack.marker}
-              still={reducedMotion}
-            >
-              <TechMarquee tuning={SITE_CONFIG.marquee} />
-            </Section>
+                {/* After the work, not before it: a list of tools means more once
+                    you have seen them used. It is also the breather between the two
+                    dense halves of the page. */}
+                <Section
+                  id={SECTIONS.stack.id}
+                  label={SECTIONS.stack.label}
+                  marker={SECTIONS.stack.marker}
+                  still={reducedMotion}
+                >
+                  <TechMarquee tuning={SITE_CONFIG.marquee} />
+                </Section>
+              </div>
+            </div>
 
-            <div style={gap}>
+            <div style={{ marginBottom: SITE_CONFIG.sectionGap }}>
               <ScaleDivider tuning={SITE_CONFIG.scale} flow="left" delay={5.5} />
             </div>
           </div>
@@ -193,6 +210,18 @@ export function SiteShell() {
               still={reducedMotion}
             >
               <ExperienceList still={reducedMotion} />
+            </Section>
+
+            <div style={{ height: SITE_CONFIG.sectionGap * 2 }} />
+
+            <Section
+              id={SECTIONS.blog.id}
+              label={SECTIONS.blog.label}
+              marker={SECTIONS.blog.marker}
+              plate
+              still={reducedMotion}
+            >
+              <BlogSection />
             </Section>
 
             <div style={{ height: SITE_CONFIG.sectionGap * 2 }} />

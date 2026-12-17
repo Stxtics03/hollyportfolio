@@ -35,11 +35,17 @@ function ProjectRow({ project, still }: { project: Project; still: boolean }) {
             {project.year} · {project.tech.join(' · ')}
           </p>
 
-          <div className="mt-7 flex flex-wrap gap-3">
+          <div className="mt-7 flex flex-wrap items-center gap-3">
             {project.live ? <BlockLink href={project.live}>Open it</BlockLink> : null}
-            <BlockLink href={project.github}>
-              Code<span className="sr-only"> for {project.title}</span>
-            </BlockLink>
+            {project.github ? (
+              <BlockLink href={project.github}>
+                Code<span className="sr-only"> for {project.title}</span>
+              </BlockLink>
+            ) : (
+              <span className="text-bone/60 tracking-body text-micro">
+                Private repo. Ask me for a walkthrough.
+              </span>
+            )}
           </div>
         </div>
 

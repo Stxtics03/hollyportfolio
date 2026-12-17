@@ -18,7 +18,7 @@ export type TechRef = {
  * see `ProjectFigure` — so a new project needs either one of these or a new
  * drawing, never a generic stand-in.
  */
-export type FigureKind = 'compression' | 'error-scale' | 'sweeps' | 'statement';
+export type FigureKind = 'compression' | 'error-scale' | 'sweeps' | 'handshakes';
 
 export type Project = {
   slug: string;
@@ -32,10 +32,80 @@ export type Project = {
   /** How to read the drawing. */
   caption: string;
   tech: string[];
-  github: string;
+  /** Omitted when the repository is private; the card then says so. */
+  github?: string;
   /** Omitted when nothing is deployed. */
   live?: string;
 };
+
+/**
+ * PQ Atlas probe results: did the stock image of this version complete a hybrid
+ * ML-KEM-768 key exchange? X25519MLKEM768 over TLS, mlkem768x25519 over SSH.
+ * Read from the project's own GitHub Actions logs, 11 to 17 December 2026. Node
+ * 23.11.1 is on its probe list but had no logged result, so it isn't here. A miss
+ * means no ML-KEM, not "nothing post-quantum": OpenSSH 9.2p1 does offer sntrup761.
+ */
+export const HANDSHAKES: { product: string; versions: [version: string, passed: boolean][] }[] = [
+  {
+    product: 'nginx',
+    versions: [
+      ['1.26.3', false],
+      ['1.28.3', true],
+      ['1.29.8', true],
+      ['1.30.9', true],
+      ['1.31.11', true],
+    ],
+  },
+  {
+    product: 'Node.js',
+    versions: [
+      ['22.19.0', false],
+      ['22.20.0', true],
+      ['24.4.1', false],
+      ['24.5.0', true],
+      ['26.15.0', true],
+    ],
+  },
+  {
+    product: 'Go',
+    versions: [
+      ['1.23.12', false],
+      ['1.24.13', true],
+      ['1.26.12', true],
+      ['1.27.5', true],
+    ],
+  },
+  {
+    product: 'curl',
+    versions: [
+      ['8.12.1', false],
+      ['8.17.0', true],
+      ['8.24.0', true],
+    ],
+  },
+  {
+    product: 'Traefik',
+    versions: [
+      ['2.11.66', true],
+      ['3.7.22', true],
+      ['3.8.2', true],
+    ],
+  },
+  {
+    product: 'Caddy',
+    versions: [
+      ['2.10.2', true],
+      ['2.11.9', true],
+    ],
+  },
+  {
+    product: 'OpenSSH',
+    versions: [
+      ['9.2p1', false],
+      ['10.0p1', true],
+    ],
+  },
+];
 
 export const PROJECTS: Project[] = [
   {
@@ -75,16 +145,16 @@ export const PROJECTS: Project[] = [
     github: 'https://github.com/Stxtics03/infralock',
   },
   {
-    slug: 'paper-trail',
-    title: 'Paper Trail',
+    slug: 'pq-atlas',
+    title: 'PQ Atlas',
     year: '2026',
     description:
-      'Drop in a PDF bank statement and get every transaction pulled out, sorted into spending categories and ready to export. The parsing all happens in your browser.',
-    result: { value: '0', label: 'files leave your machine' },
-    figure: 'statement',
-    caption: 'A statement going in. The lit rows have found their category.',
-    tech: ['React', 'TypeScript', 'pdf.js', 'Chart.js'],
-    github: 'https://github.com/Stxtics03/paper-trail-tool',
-    live: 'https://paper-trail-tool.vercel.app',
+      'Which software is ready for quantum computers? A database that answers per version, with a source for every claim. Release notes aren’t enough, so GitHub Actions boots each version in Docker, attempts a post-quantum handshake and records what happened.',
+    result: { value: '18/24', label: 'versions tested use ML-KEM out of the box' },
+    figure: 'handshakes',
+    caption: 'Every version here was booted and tested. Filled ones completed the ML-KEM handshake.',
+    tech: ['Python', 'FastAPI', 'Docker', 'GitHub Actions', 'React'],
+    // The repository is private, so there is deliberately no link to it here.
+    // Add `github` if that ever changes and the button appears by itself.
   },
 ];
