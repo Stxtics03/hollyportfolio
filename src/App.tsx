@@ -1,10 +1,11 @@
-import { Suspense, lazy, useCallback, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useState } from 'react';
 import { Route, Routes, useLocation } from 'react-router-dom';
 import { BootSequence } from './components/boot/BootSequence';
 import { SiteShell } from './components/site/SiteShell';
 import { BlogPage } from './pages/BlogPage';
 import { ScrollManager } from './components/layout/ScrollManager';
 import { OnekoCat } from './components/pet/OnekoCat';
+import { markOpened, shouldBoot } from './lib/bootGate';
 import { toExitPhase, type ExitPhase } from './lib/exitPhase';
 
 /** Split out so the Markdown renderer only loads for someone reading a post. */
@@ -18,17 +19,33 @@ export default function App() {
    * The loader is the site's front door, so it only plays on the front door.
    * Arriving at a shared `/blog` link and being held for 2.4s would be a toll,
    * not an introduction — and the same goes for a link to one section, which
-   * is someone asking for that section. Otherwise it runs in full on every
-   * load — see `useBootProgress`.
+   * is someone asking for that section. It plays once per tab: a refresh goes
+   * straight to the site, unless it is a hard one or the tab has been open for
+   * an hour. See `bootGate`. The loader's own dev params always play it.
    */
-  const [booting, setBooting] = useState(() => pathname === '/' && !hash);
+  const [booting, setBooting] = useState(() => {
+    if (pathname !== '/' || hash) return false;
+    return ['debug', 'type', 'exit'].some((name) => params.has(name)) || shouldBoot();
+  });
 
-  const handleComplete = useCallback(() => setBooting(false), []);
+  const handleComplete = useCallback(() => {
+    markOpened();
+    setBooting(false);
+  }, []);
+
+  // Coming in through a shared link counts as having opened the site too, so a
+  // later refresh on the home page doesn't bring the loader up. Not while
+  // loading: refreshing halfway through the loader should start it again.
+  useEffect(() => {
+    if (!booting && shouldBoot()) markOpened();
+    // Once, for how the page was opened.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const handlePhaseChange = useCallback((phase: ExitPhase) => {
     // Deliberately unused for now. This is the seam SS-A's "evolving dark/light
     // mode" note hangs off: flip the theme here and it changes under the
-    // loader, in time with the expansion, instead of after it.
+    // loader, in time with the wave, instead of after it.
     void phase;
   }, []);
 

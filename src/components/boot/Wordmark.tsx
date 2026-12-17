@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type RefObject } from 'react';
 import { motion } from 'framer-motion';
 import { EASE_REVEAL } from '../../lib/easings';
 
@@ -17,6 +17,10 @@ type WordmarkProps = {
   tuning: WordmarkTuning;
   /** No reveal, no glitch — just the type. */
   still?: boolean;
+  /** The type itself, measured as the start of the flight to the header. */
+  markRef?: RefObject<HTMLSpanElement>;
+  /** Hidden while its copy is in the air, without giving up its space. */
+  airborne?: boolean;
 };
 
 /**
@@ -54,7 +58,7 @@ function MaskedLine({
   );
 }
 
-export function Wordmark({ tuning, still = false }: WordmarkProps) {
+export function Wordmark({ tuning, still = false, markRef, airborne = false }: WordmarkProps) {
   const [glitching, setGlitching] = useState(false);
 
   useEffect(() => {
@@ -69,22 +73,25 @@ export function Wordmark({ tuning, still = false }: WordmarkProps) {
 
   return (
     <div className="flex flex-col gap-2">
-      <MaskedLine
-        delay={0}
-        duration={tuning.revealDuration}
-        still={still}
-        className="text-bone/75 tracking-label text-micro uppercase md:text-body lg:text-lead"
-      >
-        Welcome to
-      </MaskedLine>
+      {/* Steps aside first: the wordmark's way to the header crosses it. */}
+      <div className={`transition-opacity duration-100 ${airborne ? 'opacity-0' : ''}`}>
+        <MaskedLine
+          delay={0}
+          duration={tuning.revealDuration}
+          still={still}
+          className="text-bone/75 tracking-body text-body uppercase md:text-lead"
+        >
+          Welcome to
+        </MaskedLine>
+      </div>
 
       <MaskedLine
         delay={tuning.lineStagger}
         duration={tuning.revealDuration}
         still={still}
-        className="text-acid pixel-bold tracking-heading text-sub leading-display md:text-display-sm lg:text-display"
+        className="text-acid text-title max-[359px]:text-sub md:text-display-sm lg:text-display whitespace-nowrap tracking-normal"
       >
-        <span className="relative inline-block">
+        <span ref={markRef} className={`relative ${airborne ? 'invisible' : ''}`}>
           {/* Split so the glitch can hit `.EXE` alone. */}
           SHRESTHA
           <span className="relative inline-block">

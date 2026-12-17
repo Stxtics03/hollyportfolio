@@ -43,7 +43,8 @@ export function Header() {
           // Solid, like the type in the hero, so the dot field stays behind it.
           className="bg-ink text-bone tracking-body text-micro focus-ring sm:tracking-label -mx-2 px-2 uppercase"
         >
-          {WORDMARK}
+          {/* Where the loader's wordmark lands. See `WordmarkFlight`. */}
+          <span data-site-wordmark>{WORDMARK}</span>
         </Link>
 
         <nav aria-label="Main" className="bg-ink flex items-center gap-2 sm:gap-4">

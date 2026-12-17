@@ -173,6 +173,11 @@
     font-family: theme('fontFamily.mono');
   }
 
+  /* While the loader is up, its wordmark is the only one: it flies here. */
+  html[data-booting] [data-site-wordmark] {
+    opacity: 0;
+  }
+
   ::selection {
     background: rgb(var(--color-acid));
     color: rgb(var(--color-ink));

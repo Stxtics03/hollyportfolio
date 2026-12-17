@@ -15,13 +15,7 @@ type DebugPanelProps = {
  * state of the screen can be inspected without reloading and waiting for real
  * assets to resolve.
  *
- * Debug mode also renders the whole tree under `MotionConfig isStatic`, so
- * every element sits at its final animated state. That makes the screen
- * inspectable where `requestAnimationFrame` never runs — a backgrounded tab, a
- * screenshot harness — which an entrance animation would otherwise leave
- * frozen at `opacity: 0`. It also means these buttons *jump* between exit
- * states rather than playing the transition between them; to watch the real
- * choreography, drop the `debug` param and let the timeline run.
+ * `sweep` plays the real transition. Press `idle` and then `sweep` to replay it.
  */
 export function DebugPanel({
   progress,
@@ -36,7 +30,7 @@ export function DebugPanel({
       <div className="flex items-baseline justify-between">
         <span className="text-acid tracking-label text-micro uppercase">debug · boot</span>
         <span className="text-bone/45 tracking-label text-micro">
-          {String(percent).padStart(3, '0')}%
+          {percent}%
         </span>
       </div>
 

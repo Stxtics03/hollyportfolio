@@ -49,8 +49,11 @@ export const GrainOverlay = memo(function GrainOverlay({
           left: '-20%',
           width: '140%',
           height: '140%',
-          animation: animated ? 'grain-shift 7s steps(10) infinite' : undefined,
-          willChange: animated ? 'transform' : undefined,
+          animation: 'grain-shift 7s steps(10) infinite',
+          animationPlayState: animated ? 'running' : 'paused',
+          // Always its own layer, moving or not. Without one the filter runs
+          // again on every repaint of whatever it sits on.
+          willChange: 'transform',
         }}
       >
         <filter id={filterId}>

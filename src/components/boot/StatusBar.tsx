@@ -3,8 +3,6 @@ import type { BootPhase } from '../../hooks/useBootProgress';
 import { EASE_ROLL } from '../../lib/easings';
 
 export type StatusBarTuning = {
-  /** Height of the bar, px. Must match the space the card reserves for it. */
-  height: number;
   /** Number of hatch ticks in the track. ~40 is the brief. */
   tickCount: number;
   /** Degrees of skew on each tick — this is what makes it read as hatching. */
@@ -37,11 +35,12 @@ export function StatusBar({ progress, percent, phase, tuning, still = false }: S
 
   return (
     <div
-      className="absolute inset-x-0 bottom-0 flex items-center gap-5 border-t border-smoke-soft px-6"
-      style={{ height: tuning.height }}
+      // On a phone the track takes a line of its own. Side by side with the
+      // label and the counter there was nothing left for it, and it vanished.
+      className="border-rule flex flex-col gap-3 border-t p-5 md:flex-row md:items-center md:gap-8 md:px-10 md:py-6"
     >
       {/* Hatched track */}
-      <div className="flex min-w-0 flex-1 items-center gap-[3px]" aria-hidden>
+      <div className="flex min-w-0 items-center gap-[3px] md:flex-1" aria-hidden>
         {Array.from({ length: tuning.tickCount }, (_, index) => {
           const isFilled = index < filled;
           // The tick at the boundary is the one doing the work — it pulses.
@@ -50,7 +49,7 @@ export function StatusBar({ progress, percent, phase, tuning, still = false }: S
           return (
             <motion.span
               key={index}
-              className="h-3 flex-1 rounded-[1px]"
+              className="h-4 flex-1"
               style={{
                 transform: `skewX(${tuning.skew}deg)`,
                 // Reads the accent from the theme rather than hardcoding it,
@@ -72,31 +71,33 @@ export function StatusBar({ progress, percent, phase, tuning, still = false }: S
         })}
       </div>
 
-      {/* Status label. Rolls vertically — a crossfade here would read as a
-          label changing its mind rather than a machine advancing a state. */}
-      <div
-        className="relative shrink-0 overflow-hidden text-right"
-        style={{ height: 20, width: 132 }}
-      >
-        <AnimatePresence initial={false}>
-          <motion.span
-            key={phase}
-            className="text-acid tracking-label text-micro absolute inset-0 flex items-center justify-end uppercase"
-            initial={still ? { y: 0 } : { y: '110%' }}
-            animate={{ y: 0 }}
-            exit={still ? { y: 0 } : { y: '-110%' }}
-            transition={{ duration: still ? 0 : tuning.rollSeconds, ease: EASE_ROLL }}
-          >
-            {phase}
-          </motion.span>
-        </AnimatePresence>
-      </div>
+      <div className="flex items-center justify-between md:gap-6">
+        {/* Status label. Rolls vertically — a crossfade here would read as a
+            label changing its mind rather than a machine advancing a state. */}
+        <div
+          className="relative shrink-0 overflow-hidden"
+          style={{ height: 20, width: 132 }}
+        >
+          <AnimatePresence initial={false}>
+            <motion.span
+              key={phase}
+              className="text-acid tracking-label text-micro absolute inset-0 flex items-center uppercase md:justify-end"
+              initial={still ? { y: 0 } : { y: '110%' }}
+              animate={{ y: 0 }}
+              exit={still ? { y: 0 } : { y: '-110%' }}
+              transition={{ duration: still ? 0 : tuning.rollSeconds, ease: EASE_ROLL }}
+            >
+              {phase}
+            </motion.span>
+          </AnimatePresence>
+        </div>
 
-      {/* Counter. Zero-padded so the width never shifts — Departure Mono is
-          monospaced, but a 2→3 digit jump would still nudge the layout. */}
-      <span className="text-bone/45 tracking-label text-micro shrink-0 tabular-nums">
-        {String(percent).padStart(3, '0')}%
-      </span>
+        {/* Counter. Plain numbers, right-aligned in room for `100%`, so gaining a
+            digit never moves the label or the track beside it. */}
+        <span className="text-bone text-title w-[4ch] shrink-0 text-right tracking-normal tabular-nums">
+          {percent}%
+        </span>
+      </div>
     </div>
   );
 }

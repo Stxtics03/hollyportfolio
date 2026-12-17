@@ -37,6 +37,8 @@ type AlbumMarqueeProps = {
    */
   progress: number;
   tuning: MarqueeTuning;
+  /** Called with the index of the cover on the centre line when it changes. */
+  onCentre?: (index: number) => void;
   /** Snap straight to the progress-derived position, with no smoothing. */
   still?: boolean;
   className?: string;
@@ -86,7 +88,7 @@ function Cover({ album, index, pitch, size, panelHeight, scroll, tuning }: Cover
       alt=""
       aria-hidden
       draggable={false}
-      className="absolute left-1/2 rounded-[10px]"
+      className="absolute left-1/2"
       style={{
         top: index * pitch,
         width: size,
@@ -132,6 +134,7 @@ export function AlbumMarquee({
   albums,
   progress,
   tuning,
+  onCentre,
   still = false,
   className = '',
   style,
@@ -176,16 +179,27 @@ export function AlbumMarquee({
   /** Where the strip should be for the progress we are showing right now. */
   const positionFor = (value: number) => origin - Math.min(Math.max(value, 0), 1) * span;
 
+  // Read off the strip itself, not off progress: the strip trails the bar a
+  // little, and a caption that ran ahead would name the wrong cover.
+  const centred = useRef(0);
+  const reportCentre = () => {
+    const index = Math.round((origin - scroll.get()) / pitch);
+    if (index === centred.current || !albums[index]) return;
+    centred.current = index;
+    onCentre?.(index);
+  };
+
   useAnimationFrame((_, delta) => {
     if (size === 0) return;
     const target = positionFor(progressRef.current);
     if (still) {
       scroll.set(target);
-      return;
+    } else {
+      const current = scroll.get();
+      // Frame-rate independent chase — never snaps, never overshoots.
+      scroll.set(current + (target - current) * (1 - Math.exp((-tuning.chaseRate * delta) / 1000)));
     }
-    const current = scroll.get();
-    // Frame-rate independent chase — never snaps, never overshoots.
-    scroll.set(current + (target - current) * (1 - Math.exp((-tuning.chaseRate * delta) / 1000)));
+    reportCentre();
   });
 
   // Land the strip on its true position whenever the geometry changes, so a
@@ -203,7 +217,7 @@ export function AlbumMarquee({
   return (
     <div
       ref={panelRef}
-      className={`relative overflow-hidden rounded-2xl border border-smoke-soft bg-ink ${className}`}
+      className={`relative overflow-hidden ${className}`}
       style={{
         ...style,
         // Covers dissolve into the panel rather than clipping at its edges.

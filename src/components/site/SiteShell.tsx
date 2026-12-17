@@ -1,6 +1,6 @@
 import { useRef } from 'react';
 import { ScaleDivider } from '../layout/ScaleDivider';
-import { DotField } from './DotField';
+import { DOT_TUNING, DotField } from './DotField';
 import { Header } from '../layout/Header';
 import { Section } from '../layout/Section';
 import { ProfileCard } from '../hero/ProfileCard';
@@ -68,30 +68,7 @@ export const SITE_CONFIG = {
    * of the page has a ground that answers the cursor and the second half
    * belongs to the tree. Two reactive fields overlapping would read as noise.
    */
-  dots: {
-    /** Coarser than the pond grid's 8px, so the two never read as one surface. */
-    cell: 24,
-    /** Even sizes only, so each square centres on whole pixels. */
-    dot: 2,
-    steps: [
-      { size: 2, alpha: 0.55 },
-      { size: 4, alpha: 0.7 },
-      { size: 4, alpha: 1 },
-      { size: 6, alpha: 1 },
-    ],
-    /** A ruled line every fourth dot — graph paper, not squared paper. */
-    rule: 4,
-    radius: 132,
-    ease: 0.12,
-    /** Both low enough that body copy always wins over the ground. */
-    dotAlpha: 0.16,
-    ruleAlpha: 0.05,
-    /** Height of the fade at the region's edges, so the field ends by
-     *  dissolving into the page rather than stopping on a line. */
-    fade: 160,
-    /** Reaches up behind the fixed header, which is `h-14` — 56px. */
-    topBleed: 56,
-  },
+  dots: DOT_TUNING,
   /** Two rows, opposite directions, speeds that never divide into each other. */
   marquee: {
     topSeconds: 40,

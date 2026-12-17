@@ -1,19 +1,22 @@
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { AlbumMarquee } from './AlbumMarquee';
 import { BootCard } from './BootCard';
 import { DebugPanel } from './DebugPanel';
 import { GrainOverlay } from './GrainOverlay';
 import { PixelSpecks } from './PixelSpecks';
+import { PixelWave } from './PixelWave';
 import { StatusBar } from './StatusBar';
 import { TypeSpecimen } from './TypeSpecimen';
 import { Wordmark } from './Wordmark';
+import { WordmarkFlight } from './WordmarkFlight';
+import { DOT_TUNING, DotField } from '../site/DotField';
 import { ALBUMS } from '../../data/albums';
 import { phaseFor, useBootProgress } from '../../hooks/useBootProgress';
 import { useExitTimeline } from '../../hooks/useExitTimeline';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
-import { EASE_LAUNCH, EASE_REVEAL } from '../../lib/easings';
-import { isLeaving, type ExitPhase } from '../../lib/exitPhase';
+import { EASE_REVEAL } from '../../lib/easings';
+import type { ExitPhase } from '../../lib/exitPhase';
 
 /** Stable identity so the progress effect doesn't re-run on every render. */
 const ALBUM_SOURCES = ALBUMS.map((album) => album.cover);
@@ -21,14 +24,6 @@ const ALBUM_SOURCES = ALBUMS.map((album) => album.cover);
 /**
  * Every tunable in the boot sequence. Nothing below this object hardcodes a
  * duration, an opacity, or a speed — tune the piece from here.
- *
- * STAGES 1–5. Present: background field, pixel specks, grain, card shell,
- * album marquee, wordmark, status bar + real progress gating, exit transition
- * and handoff. Still to come: the responsive pass (stage 6).
- *
- * NOTE: the dithered focal mass that used to sit behind the card is gone by
- * request — nothing renders behind the card now but the flat field, its grain
- * and the specks in the margins.
  */
 export const BOOT_CONFIG = {
   specks: {
@@ -36,44 +31,10 @@ export const BOOT_CONFIG = {
     seed: 8152026,
   },
   card: {
-    width: 'min(1000px, 88vw)',
-    /** SS1's proportion. 0.52–0.56 all read correctly; 0.54 is the middle. */
-    heightRatio: 0.54,
-    maxHeight: '78vh',
-    /**
-     * The card's edge. Deliberately the same family as the field behind it —
-     * a hair lighter than `ink`, no hue of its own — so the card separates by
-     * value alone. No acid on this edge.
-     */
-    edgeColor: 'rgb(var(--color-edge))',
     /** One lap of the border. Long enough that you catch it, not watch it. */
-    sheenSeconds: 9,
-    /** One inhale + exhale of the halo. */
-    breathSeconds: 6.5,
-    /**
-     * Neutral halo behind the card, off by default. The acid version tinted
-     * the frame and put color on the edge; this one is plain bone if you ever
-     * want the card seated more softly. 0 = nothing renders behind the card.
-     */
-    haloAlpha: 0,
-    /** Dithers the fill gradient. Third grain budget, still nowhere near type. */
-    surfaceGrain: 0.055,
-    entranceDuration: 0.95,
-    entranceDelay: 0.25,
-    /** Kept in sync with `exit.expandMs` / `exit.fadeMs`. */
-    expandSeconds: 0.62,
-    fadeSeconds: 0.4,
-    /** Inner padding, px. */
-    padding: 26,
-    /** Reserved for the status bar (stage 4) so nothing shifts when it lands. */
-    statusBarHeight: 58,
-    /**
-     * Left panel's share of the card's width. Narrower than it was: the covers
-     * are sized off the panel's HEIGHT so that more than one is on screen at a
-     * time, and any panel width past that just becomes dead margin either side
-     * of the strip.
-     */
-    panelWidthRatio: 0.32,
+    sheenSeconds: 6,
+    entranceDuration: 0.8,
+    entranceDelay: 0.15,
   },
   marquee: {
     /**
@@ -101,7 +62,7 @@ export const BOOT_CONFIG = {
      * Floor on how long the screen stays up, even on a warm cache. The bar
      * then needs a beat to travel the last few percent and the exit runs for
      * roughly `exit`'s total, which puts a warm load at about five seconds
-     * door to door — the sequence plays in full on every visit, so this is a
+     * door to door — the sequence plays in full in every new tab, so this is a
      * toll that gets paid over and over and it can't grow much past this.
      *
      * This is also the marquee's speed control. The strip's travel is a
@@ -116,8 +77,6 @@ export const BOOT_CONFIG = {
     seed: 4242,
   },
   statusBar: {
-    /** Kept in sync with `card.statusBarHeight`. */
-    height: 58,
     tickCount: 40,
     /** Skew is what makes the track read as hatching rather than a bar. */
     skew: -18,
@@ -130,59 +89,20 @@ export const BOOT_CONFIG = {
     glitchDelay: 1.2,
     glitchDuration: 0.12,
   },
-  grain: {
-    /**
-     * TWO separate grain layers, and they must stay separate.
-     *
-     * Grain and pixel type are noise at the same scale — stack them and both
-     * turn to mush. The background carries the texture; the type layer gets
-     * almost none.
-     */
-    background: {
-      /**
-       * `screen` lifts speckle out of black; `overlay` can't see black at all.
-       * Keep this low — screen raises the floor, and past ~0.12 the deep
-       * near-black turns to flat grey and the paper stops feeling like paper.
-       */
-      lift: 0.1,
-      /** `overlay` chews the edges of whatever is bright down there. */
-      bite: 0.16,
-      frequency: 0.82,
-    },
-    type: {
-      /** Near zero by design. Raise past ~0.06 and the glyphs start to crumble. */
-      opacity: 0.03,
-      frequency: 0.9,
-    },
-  },
-  vignette: {
-    /**
-     * Marginally lighter behind the card, falling off to the corners. This is
-     * the soft glow under the dither mass — raise it and the centre starts to
-     * read as a separate blob rather than a lit patch of the same paper.
-     */
-    centerLift: 'rgba(255,255,255,0.028)',
-    edge: 'rgba(0,0,0,0.72)',
-  },
-  entrance: {
-    fieldDuration: 0.9,
-  },
+  /** Texture on the ground behind the panel. Low: the site has none, and the
+   *  two should look like one surface once the wave has passed. */
+  grain: { opacity: 0.05, frequency: 0.82 },
   /**
-   * The exit. ~1.2s end to end, and every number here is independent — the
-   * timeline is a chain of timers, not one long animation, so any beat can be
-   * retuned without recalculating the others.
+   * The dot field, as on the site: same pitch, same light under the cursor.
+   * Only the fades differ, because here it runs edge to edge.
    */
+  dots: { ...DOT_TUNING, fade: 1, topBleed: 0 },
+  /** The pixel wave. See `PixelWave`. */
+  wave: { cell: 24, lead: 9, trail: 11, swell: 3 },
+  /** The exit: a beat on READY, then the wave. */
   exit: {
-    /** READY lands, then one beat of nothing. */
-    holdMs: 250,
-    /** Contents leave. The card must look empty before it moves. */
-    emptyMs: 260,
-    /** Marquee first, wordmark after. */
-    contentStaggerMs: 60,
-    /** Card expands past the viewport. */
-    expandMs: 620,
-    /** A single acid frame at the seam. */
-    flashMs: 90,
+    holdMs: 240,
+    sweepMs: 1150,
     /** Reduced motion: no choreography, just this. */
     fadeMs: 400,
   },
@@ -193,7 +113,7 @@ type BootSequenceProps = {
   showTypeSpecimen?: boolean;
   /** `?debug=boot` — pins progress to a slider and the exit to buttons. */
   debug?: boolean;
-  /** `?exit=<phase>` — the exit phase to start pinned at, for inspecting one beat. */
+  /** `?exit=<phase>` — the exit phase to start pinned at. */
   initialExitPhase?: ExitPhase;
   /** Fired once the loader is finished and safe to unmount. */
   onComplete?: () => void;
@@ -239,9 +159,24 @@ export function BootSequence({
 
   // Debug scrubs the exit by hand; otherwise the timeline owns it.
   const exitPhase = debug ? pinnedExitPhase : timelinePhase;
-  const leaving = isLeaving(exitPhase);
+  const sweeping = exitPhase === 'sweep';
 
-  // In debug mode the slider is the source of truth, not the real work.
+  const stageRef = useRef<HTMLDivElement>(null);
+  const screenRef = useRef<HTMLDivElement>(null);
+  const markRef = useRef<HTMLSpanElement>(null);
+
+  // Holds the header's wordmark back so there is only ever one on screen. The
+  // plain fade has no flight, so there it has to be in place already.
+  const holdsWordmark = exitPhase !== 'fade' && !showTypeSpecimen;
+  useLayoutEffect(() => {
+    if (!holdsWordmark) return;
+    const root = document.documentElement;
+    root.dataset.booting = '';
+    return () => {
+      delete root.dataset.booting;
+    };
+  }, [holdsWordmark]);
+
   const view = debug
     ? {
         progress: pinnedProgress,
@@ -250,133 +185,84 @@ export function BootSequence({
       }
     : boot;
 
+  /** The cover on the centre line, as reported by the strip. */
+  const [albumIndex, setAlbumIndex] = useState(0);
+  const album = ALBUMS[albumIndex];
+
   const screen = (
-    <motion.div
-      className="relative h-[100dvh] w-full overflow-hidden bg-ink"
+    <div
+      ref={stageRef}
+      className="relative h-[100dvh] w-full overflow-hidden"
       // Skippable from the first frame. Esc is handled inside the timeline
       // hook. Debug pins phases by hand, so there a click must do nothing.
       onClick={debug ? undefined : skip}
-      // The whole screen fades, not just the card: the site is already mounted
-      // underneath, so this reveals it rather than cutting to it.
-      initial={false}
-      animate={{ opacity: exitPhase === 'fade' ? 0 : 1 }}
-      transition={{ duration: BOOT_CONFIG.exit.fadeMs / 1000, ease: EASE_REVEAL }}
     >
-      {/* Base field: near-black with a slight radial lift behind the card. */}
-      <div
-        aria-hidden
-        className="absolute inset-0"
-        style={{
-          background: `radial-gradient(ellipse 70% 60% at 50% 47%, ${BOOT_CONFIG.vignette.centerLift} 0%, transparent 62%), radial-gradient(ellipse 100% 100% at 50% 50%, transparent 40%, ${BOOT_CONFIG.vignette.edge} 100%), #0A0A0A`,
-        }}
-      />
-
+      {/* Everything the wave eats. The site is mounted behind it throughout. */}
       <motion.div
-        className="absolute inset-0"
-        initial={debug ? false : { opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ duration: BOOT_CONFIG.entrance.fieldDuration, ease: EASE_REVEAL }}
+        ref={screenRef}
+        className="bg-ink absolute inset-0 overflow-hidden"
+        initial={false}
+        animate={{ opacity: exitPhase === 'fade' ? 0 : 1 }}
+        transition={{ duration: BOOT_CONFIG.exit.fadeMs / 1000, ease: EASE_REVEAL }}
       >
-        <motion.div
-          className="absolute inset-0"
-          initial={debug ? false : undefined}
-          animate={{ opacity: leaving ? 0 : 1 }}
-          transition={{ duration: 0.3, ease: EASE_REVEAL }}
-        >
-          <PixelSpecks
-            count={BOOT_CONFIG.specks.count}
-            seed={BOOT_CONFIG.specks.seed}
-            still={frozen}
-          />
-        </motion.div>
-      </motion.div>
+        <DotField tuning={BOOT_CONFIG.dots} region={stageRef} />
+        <PixelSpecks
+          count={BOOT_CONFIG.specks.count}
+          seed={BOOT_CONFIG.specks.seed}
+          still={frozen}
+        />
+        <GrainOverlay
+          opacity={BOOT_CONFIG.grain.opacity}
+          frequency={BOOT_CONFIG.grain.frequency}
+          blend="screen"
+          // Holds still for the exit, which needs every frame it can get.
+          animated={!reducedMotion && exitPhase === 'idle'}
+        />
 
-      {/* Background grain: two passes. `screen` puts grit into the black field,
-          `overlay` chews the edges of anything bright in it. One pass alone
-          always loses half the surface. Neither touches the type layer. */}
-      <GrainOverlay
-        opacity={BOOT_CONFIG.grain.background.lift}
-        frequency={BOOT_CONFIG.grain.background.frequency}
-        blend="screen"
-        animated={!reducedMotion}
-      />
-      <GrainOverlay
-        opacity={BOOT_CONFIG.grain.background.bite}
-        frequency={BOOT_CONFIG.grain.background.frequency}
-        blend="overlay"
-        animated={!reducedMotion}
-      />
-
-      {/* ── Everything above this line is background. Everything below is type. ── */}
-      <div className="absolute inset-0 z-10">
         {showTypeSpecimen ? (
-          <div className="h-full overflow-y-auto">
+          <div className="relative h-full overflow-y-auto">
             <TypeSpecimen />
           </div>
         ) : (
-          <div className="grid h-full w-full place-items-center">
-            <BootCard
-              tuning={BOOT_CONFIG.card}
-              still={frozen}
-              staticRender={debug}
-              exitPhase={exitPhase}
-            >
-              <div
-                className="flex h-full w-full items-stretch gap-6"
-                style={{
-                  padding: BOOT_CONFIG.card.padding,
-                  // Space held for the status bar so it lands without shifting
-                  // anything above it.
-                  paddingBottom: BOOT_CONFIG.card.statusBarHeight,
-                }}
-              >
-                {/* Contents leave before the card moves, on a fast stagger —
-                    the card has to look empty by the time it expands, or the
-                    expansion drags a shrinking screenshot of its own contents
-                    across the viewport. */}
-                <motion.div
-                  className="h-full shrink-0"
-                  style={{ width: `${BOOT_CONFIG.card.panelWidthRatio * 100}%` }}
-                  initial={debug ? false : undefined}
-                  animate={{ opacity: leaving ? 0 : 1, y: leaving ? -18 : 0 }}
-                  transition={{
-                    duration: BOOT_CONFIG.exit.emptyMs / 1000,
-                    ease: EASE_LAUNCH,
-                  }}
-                >
-                  <AlbumMarquee
-                    albums={ALBUMS}
-                    progress={view.progress}
-                    tuning={BOOT_CONFIG.marquee}
-                    still={frozen}
-                    className="h-full w-full"
-                  />
-                </motion.div>
+          <div className="relative flex h-full w-full items-center justify-center px-6">
+            <BootCard tuning={BOOT_CONFIG.card} still={frozen} staticRender={debug}>
+              <div className="flex h-full flex-col">
+                <div className="flex min-h-0 flex-1 flex-col md:flex-row [@media(max-height:480px)]:flex-row">
+                  <div className="border-rule min-h-0 flex-1 border-b md:w-[36%] md:flex-none md:border-r md:border-b-0 [@media(max-height:480px)]:w-[36%] [@media(max-height:480px)]:flex-none [@media(max-height:480px)]:border-r [@media(max-height:480px)]:border-b-0">
+                    <AlbumMarquee
+                      albums={ALBUMS}
+                      progress={view.progress}
+                      tuning={BOOT_CONFIG.marquee}
+                      onCentre={setAlbumIndex}
+                      still={frozen}
+                      className="h-full w-full"
+                    />
+                  </div>
 
-                <motion.div
-                  className="flex min-w-0 flex-1 items-center"
-                  initial={debug ? false : undefined}
-                  animate={{ opacity: leaving ? 0 : 1, y: leaving ? -18 : 0 }}
-                  transition={{
-                    duration: BOOT_CONFIG.exit.emptyMs / 1000,
-                    delay: leaving ? BOOT_CONFIG.exit.contentStaggerMs / 1000 : 0,
-                    ease: EASE_LAUNCH,
-                  }}
-                >
-                  <Wordmark tuning={BOOT_CONFIG.wordmark} still={frozen} />
-                </motion.div>
-              </div>
-              {/* The bar leaves last: it's the thing that said READY, so it
-                  holds a beat longer than the panels above it. */}
-              <motion.div
-                initial={debug ? false : undefined}
-                animate={{ opacity: leaving ? 0 : 1 }}
-                transition={{
-                  duration: BOOT_CONFIG.exit.emptyMs / 1000,
-                  delay: leaving ? (BOOT_CONFIG.exit.contentStaggerMs * 2) / 1000 : 0,
-                  ease: EASE_LAUNCH,
-                }}
-              >
+                  <div className="flex min-w-0 flex-col justify-between gap-6 p-5 md:flex-1 md:p-10">
+                    <Wordmark
+                      tuning={BOOT_CONFIG.wordmark}
+                      still={frozen}
+                      markRef={markRef}
+                      airborne={sweeping}
+                    />
+
+                    {/* What is passing on the left, named. A phone on its side
+                        has no height to spare for it. */}
+                    <div className="[@media(max-height:480px)]:hidden">
+                      <p className="text-bone/60 tracking-body text-micro tabular-nums">
+                        On repeat {albumIndex + 1}/{ALBUMS.length}
+                      </p>
+                      <p className="text-bone tracking-body text-body md:text-lead truncate">
+                        {album.title}
+                      </p>
+                      <p className="text-bone/75 tracking-body text-micro md:text-body truncate">
+                        {album.artist}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
                 <StatusBar
                   progress={view.progress}
                   percent={view.percent}
@@ -384,62 +270,41 @@ export function BootSequence({
                   tuning={BOOT_CONFIG.statusBar}
                   still={frozen}
                 />
-              </motion.div>
+              </div>
             </BootCard>
           </div>
         )}
 
-        {/* The type layer's own grain, at a fraction of the background's. */}
-        <GrainOverlay
-          opacity={BOOT_CONFIG.grain.type.opacity}
-          frequency={BOOT_CONFIG.grain.type.frequency}
-          blend="overlay"
-          animated={!reducedMotion}
-        />
-      </div>
+        {/* Says the way out exists. Arrives a beat late so the panel lands first. */}
+        {debug || showTypeSpecimen ? null : (
+          <motion.p
+            className="text-bone/60 tracking-body text-micro pointer-events-none absolute inset-x-0 bottom-6 text-center"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 0.3, delay: 0.8 }}
+          >
+            Click or press Esc to skip
+          </motion.p>
+        )}
+      </motion.div>
 
-      {/* Says the way out exists. Arrives a beat late so the card lands first,
-          and leaves with the contents. */}
-      {debug || showTypeSpecimen ? null : (
-        <motion.p
-          className="text-bone/60 tracking-label text-micro pointer-events-none absolute inset-x-0 bottom-6 z-10 text-center uppercase"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: exitPhase === 'idle' ? 1 : 0 }}
-          transition={{ duration: 0.3, delay: exitPhase === 'idle' ? 0.8 : 0 }}
-        >
-          Click or Esc to skip
-        </motion.p>
-      )}
-
-      {/* Ink curtain: wipes across while the card expands, so the handoff is a
-          surface passing over the screen rather than a shape growing on it. */}
-      <motion.div
-        aria-hidden
-        className="pointer-events-none absolute inset-0 z-20 bg-ink"
-        initial={debug ? false : { x: '-100%' }}
-        animate={{ x: exitPhase === 'expand' || exitPhase === 'flash' ? '0%' : '-100%' }}
-        transition={{ duration: BOOT_CONFIG.exit.expandMs / 1000, ease: EASE_LAUNCH }}
-      />
-
-      {/* One acid frame at the seam. Long enough to register, short enough to
-          doubt — it reads as the screen switching on, not as a colour wash. */}
-      <motion.div
-        aria-hidden
-        className="bg-acid pointer-events-none absolute inset-0 z-30"
-        initial={debug ? false : { opacity: 0 }}
-        animate={{ opacity: exitPhase === 'flash' ? 0.92 : 0 }}
-        transition={{ duration: BOOT_CONFIG.exit.flashMs / 1000, ease: 'linear' }}
-      />
-    </motion.div>
+      {sweeping ? (
+        <>
+          <PixelWave
+            screen={screenRef}
+            durationMs={BOOT_CONFIG.exit.sweepMs}
+            tuning={BOOT_CONFIG.wave}
+          />
+          {showTypeSpecimen ? null : (
+            <WordmarkFlight from={markRef} durationMs={BOOT_CONFIG.exit.sweepMs - 100} />
+          )}
+        </>
+      ) : null}
+    </div>
   );
 
   if (!debug) return screen;
 
-  // Deliberately NOT wrapped in `MotionConfig isStatic`: that renders each
-  // motion component once and then ignores prop changes, so the scrub buttons
-  // would select a phase without anything moving. Debug plays the real
-  // transitions; `?exit=<phase>` is there for pinning a single beat statically
-  // on load instead.
   return (
     <>
       {screen}

@@ -72,6 +72,32 @@ export type DotFieldTuning = {
   topBleed: number;
 };
 
+/** Shared by the site and the loader, so one opens onto the other seamlessly. */
+export const DOT_TUNING: DotFieldTuning = {
+  /** Coarser than the pond grid's 8px, so the two never read as one surface. */
+  cell: 24,
+  /** Even sizes only, so each square centres on whole pixels. */
+  dot: 2,
+  steps: [
+    { size: 2, alpha: 0.55 },
+    { size: 4, alpha: 0.7 },
+    { size: 4, alpha: 1 },
+    { size: 6, alpha: 1 },
+  ],
+  /** A ruled line every fourth dot — graph paper, not squared paper. */
+  rule: 4,
+  radius: 132,
+  ease: 0.12,
+  /** Both low enough that body copy always wins over the ground. */
+  dotAlpha: 0.16,
+  ruleAlpha: 0.05,
+  /** Height of the fade at the region's edges, so the field ends by
+   *  dissolving into the page rather than stopping on a line. */
+  fade: 160,
+  /** Reaches up behind the fixed header, which is `h-14` — 56px. */
+  topBleed: 56,
+};
+
 type DotFieldProps = {
   tuning: DotFieldTuning;
   /**
@@ -134,7 +160,8 @@ export function DotField({ tuning, region, className = '' }: DotFieldProps) {
     let lastMask = '';
 
     const readTheme = () => {
-      const styles = getComputedStyle(document.documentElement);
+      // From the layer, not the root: the loader pins its own subtree to dark.
+      const styles = getComputedStyle(layer);
       bone = readTriplet(styles, '--color-bone');
       acid = readTriplet(styles, '--color-acid');
     };

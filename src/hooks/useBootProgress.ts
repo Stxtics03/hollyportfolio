@@ -79,11 +79,8 @@ export function phaseFor(progress: number): BootPhase {
  * clock means the bar always leaves from a dead zero and travels the whole
  * distance; real work only ever slows it down from there, never speeds it up.
  *
- * The sequence has no memory: it runs in full on every load, from zero. It
- * used to remember the session and skip straight to the end on a second visit,
- * which is the sensible thing for a loader that is only overhead — but this one
- * is the front door, and a front door that opens itself once and then never
- * again is a worse deal than the two seconds it costs.
+ * Whether the loader plays at all is decided in `bootGate`. Once it does, it
+ * always runs in full, from zero.
  */
 export function useBootProgress({
   assets,
@@ -166,7 +163,11 @@ export function useBootProgress({
       });
     };
 
-    const tick = (now: number) => {
+    const tick = (frameTime: number) => {
+      // A frame's timestamp is when the frame began, which on a busy machine is
+      // before this effect ran. Taken as is, time runs backwards for one step
+      // and the bar leaps off zero, then slips back.
+      const now = Math.max(frameTime, lastFrame);
       const delta = Math.min((now - lastFrame) / 1000, 0.05);
       lastFrame = now;
 

@@ -4,14 +4,8 @@ import type { ExitPhase } from '../lib/exitPhase';
 export type ExitTiming = {
   /** Beat held on READY before anything moves. */
   holdMs: number;
-  /** Contents leaving. */
-  emptyMs: number;
-  /** Gap between the marquee leaving and the wordmark leaving. */
-  contentStaggerMs: number;
-  /** Card expanding past the viewport. */
-  expandMs: number;
-  /** The acid frame at the seam. */
-  flashMs: number;
+  /** The pixel wave crossing the screen. */
+  sweepMs: number;
   /** Reduced motion: no choreography, just this fade. */
   fadeMs: number;
 };
@@ -20,23 +14,19 @@ type UseExitTimelineOptions = {
   /** Start the timeline. */
   isReady: boolean;
   timing: ExitTiming;
-  /** Reduced motion also takes the plain fade path. */
+  /** Reduced motion takes the plain fade path. */
   reducedMotion?: boolean;
   /** Turns Esc off. Debug mode pins phases by hand, so it must not skip. */
   canSkip?: boolean;
   /** Fired once, when the loader is finished and safe to unmount. */
   onComplete?: () => void;
-  /**
-   * Fired on every phase change. Built now, unused for the moment — this is
-   * the seam a dark→light theme shift would sync to.
-   */
+  /** Fired on every phase change. */
   onPhaseChange?: (phase: ExitPhase) => void;
 };
 
 /**
- * Drives the exit as a chain of timers rather than one long animation, so any
- * phase's duration can be retuned in isolation and `skip` can cut the whole
- * thing short from anywhere in it.
+ * Drives the exit as a chain of timers rather than one long animation, so each
+ * beat can be retuned alone and `skip` can step in from anywhere.
  */
 export function useExitTimeline({
   isReady,
@@ -47,9 +37,11 @@ export function useExitTimeline({
   onPhaseChange,
 }: UseExitTimelineOptions): { phase: ExitPhase; skip: () => void } {
   const [phase, setPhase] = useState<ExitPhase>('idle');
-  const timers = useRef<number[]>([]);
-  const finished = useRef(false);
+  const timer = useRef(0);
+  /** Claims the exit, so the bar finishing mid-skip can't start a second one. */
   const started = useRef(false);
+  const leaving = useRef(false);
+  const finished = useRef(false);
 
   // Keep the callbacks current without making them restart the timeline.
   const onCompleteRef = useRef(onComplete);
@@ -57,68 +49,44 @@ export function useExitTimeline({
   onCompleteRef.current = onComplete;
   onPhaseChangeRef.current = onPhaseChange;
 
-  const clearTimers = useCallback(() => {
-    for (const id of timers.current) window.clearTimeout(id);
-    timers.current = [];
-  }, []);
-
   const finish = useCallback(() => {
+    window.clearTimeout(timer.current);
     if (finished.current) return;
     finished.current = true;
     setPhase('done');
     onCompleteRef.current?.();
   }, []);
 
+  const leave = useCallback(() => {
+    started.current = true;
+    leaving.current = true;
+    window.clearTimeout(timer.current);
+    setPhase(reducedMotion ? 'fade' : 'sweep');
+    timer.current = window.setTimeout(finish, reducedMotion ? timing.fadeMs : timing.sweepMs);
+  }, [finish, reducedMotion, timing]);
+
   /**
-   * Click or Esc. Mid-exit this cuts straight to the end. While the bar is
-   * still running it takes the short fade instead: a hard cut from a
-   * half-loaded screen looks like a crash, not like a choice.
+   * Click or Esc. While loading it goes straight to the real exit, which is
+   * short and is the good part. A second one, mid-exit, cuts to the end.
    */
   const skip = useCallback(() => {
-    clearTimers();
-    if (started.current) {
-      finish();
-      return;
-    }
-    // Claims the timeline, so the bar finishing mid-fade can't start a second.
-    started.current = true;
-    setPhase('fade');
-    timers.current.push(window.setTimeout(finish, timing.fadeMs));
-  }, [clearTimers, finish, timing.fadeMs]);
+    if (leaving.current) finish();
+    else leave();
+  }, [finish, leave]);
 
   useEffect(() => {
-    // Guarded by a ref, not by `phase`. With `phase` in the dependency array
-    // this effect re-runs on its own first `setPhase`, and its cleanup then
-    // clears the very timers it just scheduled — the exit freezes on beat one.
+    // Guarded by a ref, not by `phase`: with `phase` as a dependency this would
+    // re-run on its own first `setPhase`.
     if (!isReady || started.current) return;
     started.current = true;
 
-    const at = (ms: number, next: () => void) => {
-      timers.current.push(window.setTimeout(next, ms));
-    };
-
     if (reducedMotion) {
-      // No choreography — the viewer asked for less movement.
-      setPhase('fade');
-      at(timing.fadeMs, finish);
+      leave();
       return;
     }
-
     setPhase('hold');
-
-    const emptyAt = timing.holdMs;
-    const expandAt = emptyAt + timing.emptyMs;
-    const flashAt = expandAt + timing.expandMs;
-    const doneAt = flashAt + timing.flashMs;
-
-    at(emptyAt, () => setPhase('empty'));
-    at(expandAt, () => setPhase('expand'));
-    at(flashAt, () => setPhase('flash'));
-    at(doneAt, finish);
-
-    // No cleanup here on purpose — the timers are torn down by the unmount
-    // effect below, so a re-render can never cancel the timeline mid-flight.
-  }, [isReady, reducedMotion, timing, finish, clearTimers]);
+    timer.current = window.setTimeout(leave, timing.holdMs);
+  }, [isReady, reducedMotion, timing, leave]);
 
   useEffect(() => {
     onPhaseChangeRef.current?.(phase);
@@ -135,7 +103,7 @@ export function useExitTimeline({
     return () => window.removeEventListener('keydown', onKey);
   }, [canSkip, phase, skip]);
 
-  useEffect(() => clearTimers, [clearTimers]);
+  useEffect(() => () => window.clearTimeout(timer.current), []);
 
   return { phase, skip };
 }

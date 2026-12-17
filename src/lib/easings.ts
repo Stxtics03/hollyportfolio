@@ -17,8 +17,5 @@ export const EASE_ROLL: Cubic = [0.22, 1, 0.36, 1];
 /** Slight anticipation then overshoot. Arc draw settle. */
 export const EASE_SETTLE: Cubic = [0.34, 1.56, 0.64, 1];
 
-/** Accelerates away and never comes back. Blast-off. */
-export const EASE_LAUNCH: Cubic = [0.7, 0, 0.84, 0];
-
 /** Linear, for continuous rotation only. */
 export const EASE_LINEAR: Cubic = [0, 0, 1, 1];
